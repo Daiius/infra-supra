@@ -20,6 +20,8 @@ export const REALTIME_OPTION: Partial<Record<Platform, string>> = {
   sakura: 'vps-websocket',
   gcp: 'cloud-run-websocket',
   aws: 'api-gateway-websocket',
+  // Amplify Gen 3 の Data API に購読は無いので、同じアカウントの API Gateway をつなぐ（D-256）
+  'aws-amplify-gen3': 'api-gateway-websocket',
 };
 
 /**
@@ -99,6 +101,7 @@ export function realtimeSession(
         ],
       };
     case 'aws':
+    case 'aws-amplify-gen3':
       return {
         option,
         state: 'external',
@@ -117,7 +120,7 @@ const NONE_NOTE = 'リアルタイムの機能を持ちません';
 
 /** 部品「リアルタイム」の Cloudflare 以外の選択肢（どれも optIn）。 */
 export const REALTIME_COMPONENTS: readonly ComponentOption[] = [
-  ...(['vercel', 'sakura', 'gcp', 'aws'] as const).map(
+  ...(['vercel', 'sakura', 'gcp', 'aws', 'aws-amplify-gen3'] as const).map(
     (platform): ComponentOption => ({
       id: 'none',
       slot: 'realtime',
@@ -170,20 +173,22 @@ export const REALTIME_COMPONENTS: readonly ComponentOption[] = [
     premiseRefs: ['fact:gcp:cloud-run:websocket-', 'pool:gcp:run-free-'],
     optIn: true,
   },
-  {
-    id: 'api-gateway-websocket',
-    slot: 'realtime',
-    platform: 'aws',
-    label: 'API Gateway の WebSocket API + Lambda',
-    note:
-      'API Gateway が接続を保ち、メッセージごとに Lambda を呼びます。メッセージ（受け取った分と配った分）と接続の分で払います。' +
-      '接続は 2 時間まで・無通信 10 分で切れます。Lambda は状態を持てないので、盤面とつながっている人は DB に置きます',
-    premiseRefs: [
-      'fact:aws:api-gateway-websocket:',
-      'pool:aws:lambda:lambda-free-',
-    ],
-    optIn: true,
-  },
+  ...(['aws', 'aws-amplify-gen3'] as const).map(
+    (platform): ComponentOption => ({
+      id: 'api-gateway-websocket',
+      slot: 'realtime',
+      platform,
+      label: 'API Gateway の WebSocket API + Lambda',
+      note:
+        'API Gateway が接続を保ち、メッセージごとに Lambda を呼びます。メッセージ（受け取った分と配った分）と接続の分で払います。' +
+        '接続は 2 時間まで・無通信 10 分で切れます。Lambda は状態を持てないので、盤面とつながっている人は DB に置きます',
+      premiseRefs: [
+        'fact:aws:api-gateway-websocket:',
+        'pool:aws:lambda:lambda-free-',
+      ],
+      optIn: true,
+    }),
+  ),
 ];
 
 const DB_KINDS: readonly string[] = [
@@ -203,7 +208,11 @@ function dbTail(arch: ArchitectureInput): string[] {
     const k = byId.get(id)?.config.kind;
     return k === 'function' || k === 'container' || k === 'host';
   });
-  if (i < 0) return [];
+  // 処理を挟まずブラウザが DB の口を呼ぶ構成（Amplify Gen 3 の SPA の Data API）は、経路の DB をそのまま使う
+  if (i < 0)
+    return api.filter((id) =>
+      DB_KINDS.includes(byId.get(id)?.config.kind ?? ''),
+    );
   return api
     .slice(i + 1)
     .filter((id) => DB_KINDS.includes(byId.get(id)?.config.kind ?? ''));
@@ -300,7 +309,8 @@ export function applyRealtime(
       );
       return withRoutes(arch, nodes, ['run']);
     }
-    case 'aws': {
+    case 'aws':
+    case 'aws-amplify-gen3': {
       const gateway: ArchNodeIn = {
         id: 'apigw-ws',
         role: 'compute',

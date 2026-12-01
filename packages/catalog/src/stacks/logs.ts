@@ -46,6 +46,16 @@ const LOG_PROFILES: Record<
     logs: { kbPerInvocation: LAMBDA_LOG_KB_PER_INVOCATION },
     meters: { 'log-gb': 'logs' },
   },
+  // Amplify Gen 3 の runtime logs（D-256）。行の量は Lambda と同じとみる（仮定）
+  ...Object.fromEntries(
+    ['basic', 'pro', 'pro-plus'].map((p) => [
+      `aws:amplify-gen3-${p}`,
+      {
+        logs: { kbPerInvocation: LAMBDA_LOG_KB_PER_INVOCATION },
+        meters: { 'log-gb': 'logs' },
+      },
+    ]),
+  ),
   'gcp:cloud-run': {
     logs: { kbPerInvocation: CLOUD_RUN_LOG_KB_PER_REQUEST },
     meters: { 'log-gb': 'logs' },

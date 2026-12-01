@@ -66,6 +66,7 @@ const PART_ORDER: readonly string[] = [
   'cdnInvalidation',
   'ogp',
   'minInstances',
+  'overage',
   'realtime',
   'dbBackup',
   'email',

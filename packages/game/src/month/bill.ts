@@ -1,4 +1,5 @@
 // playMonth の見積の段: 今月の Workload と構成の見積（乗り換え中は乗り換え先も）と、インフラの費用（手数料・確約を含む）。
+import { withSustainedStops } from '../sustained-stop.ts';
 import type { Platform } from 'catalog';
 import type { ArchitectureInput, PriceBook, WorkloadInput } from 'estimator';
 import {
@@ -97,7 +98,10 @@ export function estimateMonth(
     { tiers: state.capacityTiers },
   );
   const books = booksAt(state, month);
-  const r = estimate({ workload, architecture, books });
+  const r = withSustainedStops(
+    state,
+    estimate({ workload, architecture, books }),
+  );
   // 乗り換え中は新しい構成も動かしているので、その費用も払う（D-18 U-5）。乗り換え先は既定の部品（D-24 X-9）
   const target = state.migration
     ? (() => {

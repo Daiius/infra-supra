@@ -32,7 +32,9 @@ describe('ドメインと DNS（D-96）', () => {
     for (const d of STACK_DEFS) {
       const dns = composeStack(d.id).nodes.find((n) => n.id === 'dns');
       const want =
-        d.platform === 'aws' || d.platform === 'aws-opennext'
+        d.platform === 'aws' ||
+        d.platform === 'aws-opennext' ||
+        d.platform === 'aws-amplify-gen3'
           ? 'aws/route53'
           : d.platform === 'gcp'
             ? 'gcp/cloud-dns'

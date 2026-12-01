@@ -136,6 +136,10 @@ const DEFAULT_EMAIL: Record<Platform, { label: string; note: string }> = {
     label: '構成の既定（Amazon SES）',
     note: `同じ AWS のアカウントで送ります。${SES_NOTE}`,
   },
+  'aws-amplify-gen3': {
+    label: '構成の既定（Amazon SES）',
+    note: `Auth のメール（確認・再設定）は共用の送信元から 1 日約 100 通までなので、アプリのメールは同じ AWS のアカウントの SES で送ります。${SES_NOTE}`,
+  },
   vercel: {
     label: '構成の既定（Amazon SES）',
     note: `${NO_OWN}ここでは ${SES_NOTE}`,
@@ -161,6 +165,7 @@ const DEFAULT_REFS: Record<Platform, string[]> = {
   ],
   aws: [],
   'aws-opennext': [],
+  'aws-amplify-gen3': [],
   vercel: [],
   netlify: [],
   gcp: [],

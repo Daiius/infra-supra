@@ -34,7 +34,7 @@ describe('ゲームモードの画面', () => {
       screen
         .getAllByRole<HTMLInputElement>('radio')
         .filter((r) => r.name === 'stack'),
-    ).toHaveLength(5);
+    ).toHaveLength(6);
     expect(document.querySelectorAll('section[data-stack]').length).toBe(1);
     // 事業者のタブとプランで選ぶ
     fireEvent.click(getRadio({ name: /^Vercel Pro/ }));
@@ -67,6 +67,7 @@ describe('ゲームモードの画面', () => {
       'sakura',
       'aws',
       'gcp',
+      'aws-amplify-gen3',
     ]);
     const current = () =>
       document.querySelector<HTMLElement>(

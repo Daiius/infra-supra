@@ -3,6 +3,11 @@
 // 無料枠は常時無料だけ（AX-06: 既存のアカウントを想定。新規の 1 回きりのクレジット・旧来の 12 か月の無料枠は入れない）。
 // 確かめられなかった料金は unpriced（料金未取得）で持ち、推測の値は入れない。
 import type { PriceBookInput } from 'estimator';
+import {
+  AMPLIFY_GEN3_POOLS,
+  AMPLIFY_GEN3_SOURCES,
+  amplifyGen3Plans,
+} from './amplify-gen3.ts';
 
 const R = '2026-11-01';
 /** ログ（CloudWatch Logs）を確かめた日（D-92）。 */
@@ -16,6 +21,12 @@ const COMMIT_R = '2026-11-02';
 const commitSrc = (url: string) => ({ url, retrievedAt: COMMIT_R });
 /** 解析の実行先（EC2・Fargate）を確かめた日（D-247）。 */
 const ANALYSIS_R = '2026-11-25';
+/**
+ * Amplify Hosting（従量）の文書・料金ページを読み直した日（D-256）。Amplify Gen 3 の発表（2026-11-30）で、それまでの URL
+ * （/amplify/latest/userguide/・/amplify/pricing/）の中身が Gen 3 に替わり、Hosting の文書と料金は別の URL に移った。値は変わっていない。
+ */
+const AMPLIFY_HOSTING_R = '2026-12-02';
+const hostingSrc = (url: string) => ({ url, retrievedAt: AMPLIFY_HOSTING_R });
 /** Price List API の東京の料金表（版の日付はコメントに残す）。 */
 const priceList = (offer: string) =>
   src(
@@ -199,27 +210,30 @@ export const aws: PriceBookInput = {
   taxIncluded: false,
   retrievedAt: R,
   sources: {
+    ...AMPLIFY_GEN3_SOURCES,
     // 版（publicationDate）: AWSAmplify 2026-09-11・AWSLambda 2026-10-30・AmazonApiGateway 2026-10-13・
     // AmazonCloudFront 2026-10-19（全体の index）・AmazonS3 2026-10-15・AmazonDynamoDB 2026-09-11・
     // AmazonRDS 2026-10-29・AWSDataTransfer 2026-09-16
     amplifyPrices: priceList('AWSAmplify'),
-    amplifyPricing: src('https://aws.amazon.com/amplify/pricing/'),
-    amplifyCaching: src(
-      'https://docs.aws.amazon.com/amplify/latest/userguide/caching.html',
+    amplifyPricing: hostingSrc(
+      'https://aws.amazon.com/amplify/amplifyhosting/',
     ),
-    amplifyCacheControl: src(
-      'https://docs.aws.amazon.com/amplify/latest/userguide/Using-headers-to-control-cache-duration.html',
+    amplifyCaching: hostingSrc(
+      'https://docs.aws.amazon.com/amplify/hosting/userguide/caching.html',
     ),
-    amplifySpec: src(
-      'https://docs.aws.amazon.com/amplify/latest/userguide/ssr-deployment-specification.html',
+    amplifyCacheControl: hostingSrc(
+      'https://docs.aws.amazon.com/amplify/hosting/userguide/Using-headers-to-control-cache-duration.html',
     ),
-    amplifyNext: src(
-      'https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.html',
+    amplifySpec: hostingSrc(
+      'https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-deployment-specification.html',
+    ),
+    amplifyNext: hostingSrc(
+      'https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-amplify-support.html',
     ),
     // SSR の実行インスタンスの最大の実行時間 15 分（2026-11-23 取得。D-234）
     amplifySpecDuration: {
-      url: 'https://docs.aws.amazon.com/amplify/latest/userguide/ssr-deployment-specification.html',
-      retrievedAt: '2026-11-23',
+      url: 'https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-deployment-specification.html',
+      retrievedAt: AMPLIFY_HOSTING_R,
     },
     // 関数の timeout の最大 1,800 秒・既定 3 秒（2026-11-23 取得。D-234）
     lambdaQuotas: {
@@ -401,8 +415,8 @@ export const aws: PriceBookInput = {
       retrievedAt: LOGS_R,
     },
     amplifySsrLogs: {
-      url: 'https://docs.aws.amazon.com/amplify/latest/userguide/ssr-supported-features.html',
-      retrievedAt: LOGS_R,
+      url: 'https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-supported-features.html',
+      retrievedAt: AMPLIFY_HOSTING_R,
     },
     cloudwatchRetention: {
       url: 'https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html',
@@ -655,6 +669,8 @@ export const aws: PriceBookInput = {
         'AWS からインターネットへの転送は月 100 GB まで無料（全サービス・全リージョンの合計）',
       sourceIds: ['ec2DataTransfer'],
     },
+    // Amplify Gen 3（D-256）
+    ...AMPLIFY_GEN3_POOLS,
   ],
   plans: [
     {
@@ -1877,5 +1893,14 @@ export const aws: PriceBookInput = {
         },
       ],
     },
+    // Amplify Gen 3（D-256。providers/amplify-gen3.ts）
+    ...amplifyGen3Plans({
+      id: 'logs',
+      resource: 'log-gb',
+      unit: 'gb',
+      allowancePool: 'cloudwatch-free-logs',
+      interpretation: CLOUDWATCH_LOGS_INTERPRETATION,
+      pricing: { model: 'flat', per: 1, unitPrice: 0.76 },
+    }),
   ],
 };

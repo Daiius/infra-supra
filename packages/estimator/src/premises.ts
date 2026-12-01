@@ -49,6 +49,8 @@ export type PlatformPremise = {
    * ためていく量（保存量・容量）か。true なら月ごとの増分で、false（流量）なら伸び率で先を見込む（prd/07 §5）。
    */
   accumulates?: boolean;
+  /** 当たった月がこの数だけ続くと止まる（その月に止まる。料金データの stopBeyond.sustainedMonths。D-256）。 */
+  stopsAfterMonths?: number;
   /** 仮定に基づく判定か（ホストの容量など）。 */
   assumption?: string;
   /**
@@ -330,10 +332,28 @@ export function assessPremises(input: {
         (variant !== undefined ? pool.premiseVariants![variant] : undefined) ??
         pool.premise;
       if (!text) continue;
+      // ノード単位ならノードを足す（前方一致の参照は保つ）
+      const id = `pool:${agg.provider}:${planId}:${pool.id}${agg.nodeId !== undefined ? `:${agg.nodeId}` : ''}`;
+      // 超えても請求も停止もしない量が、込みの何倍かを超えるとその月に止まる（D-256）
+      const stop = meter.onExceed === 'adjust' ? pool.stopBeyond : undefined;
+      if (stop)
+        out.push(
+          threshold({
+            id: `${id}:stop`,
+            text: stop.premise,
+            effect: 'block',
+            nodeIds: [...pu.nodeIds],
+            provider: agg.provider,
+            planId,
+            used,
+            limit: pool.quantity * stop.multiple,
+            unit: pool.unit,
+            accumulates: pool.unit === 'gb-month',
+          }),
+        );
       out.push(
         threshold({
-          // ノード単位ならノードを足す（前方一致の参照は保つ）
-          id: `pool:${agg.provider}:${planId}:${pool.id}${agg.nodeId !== undefined ? `:${agg.nodeId}` : ''}`,
+          id,
           text,
           effect: meter.onExceed === 'bill' ? 'cost' : meter.onExceed,
           nodeIds: [...pu.nodeIds],
@@ -344,6 +364,7 @@ export function assessPremises(input: {
           limit: pool.quantity,
           unit: pool.unit,
           accumulates: pool.unit === 'gb-month',
+          ...(stop ? { stopsAfterMonths: stop.sustainedMonths } : {}),
           ...(spikeDay
             ? {
                 assumption:

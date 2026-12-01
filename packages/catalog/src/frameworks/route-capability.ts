@@ -109,8 +109,8 @@ const NEXT_PPR: Source[] = [
   },
 ];
 const AMPLIFY_NEXT: Source = {
-  url: 'https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.html',
-  retrievedAt: '2026-11-03',
+  url: 'https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-amplify-support.html',
+  retrievedAt: '2026-12-02',
 };
 
 /** S6 の数え方の要約（どの組でも同じ。D-108・ゲーム上の仮定）。 */

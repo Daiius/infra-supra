@@ -70,9 +70,9 @@ export function withLambdaCpu(arch: ArchitectureInput): ArchitectureInput {
 }
 
 /** Aurora Serverless v2 の最小の容量（ACU。0.5 が 0 以外の最小。負荷で伸びる分は数えない仮定）。 */
-const AURORA_MIN_ACU = 0.5;
+export const AURORA_MIN_ACU = 0.5;
 /** 0 ACU まで縮めるときの、止まるまでの接続の無い時間（秒。公式の最短の値で既定の値。2026-11-02 に再確認）。 */
-const AURORA_PAUSE_SECONDS = 300;
+export const AURORA_PAUSE_SECONDS = 300;
 /** Aurora DSQL の DB に届く 1 件あたりの DPU（仮定。料金ページの例 10 万 DPU ≈ 70 万トランザクションから）。 */
 const DSQL_DPU_PER_REQUEST = 0.14;
 /** DynamoDB の 1 行（item）の大きさ（KB。仮定。書き込みの単位 1 KB に収まるとみる）。 */

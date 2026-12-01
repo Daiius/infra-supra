@@ -741,6 +741,8 @@ const SLOT_ROLES: Readonly<Partial<Record<string, readonly Role[]>>> = {
   api: ['compute'],
   ogp: ['compute'],
   minInstances: ['compute'],
+  // 込みを超えたとき止めるか払うか（Amplify Gen 3。D-256）: 計算の関数と DB に効く
+  overage: ['compute', 'sql-db'],
   realtime: ['compute'],
   frontCdn: ['edge-cdn'],
   cdnPlan: ['edge-cdn'],

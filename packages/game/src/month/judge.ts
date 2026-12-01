@@ -1,4 +1,5 @@
 // playMonth の満足度の段: 構成と設定から満足度の段階・理由を判定し（prd/07 §9.1〜9.3）、評判から PV の伸びを決める。
+import { sustainedNotes } from '../sustained-stop.ts';
 import {
   apiCacheActive,
   apiPlacedElsewhere,
@@ -265,6 +266,7 @@ export function judgeMonth(
     notes.push(
       `${EMAIL_UNDELIVERED_REASON}（${undelivered[0]!.text}）。サイトは動いています`,
     );
+  notes.push(...sustainedNotes(state, r.premises));
   if (adjusted.length)
     notes.push(
       'CDN の定額のプランの込みを超え続け、配信の性能が調整されました（請求は増えません。ゲーム上の仮定）',

@@ -91,6 +91,8 @@ export function premiseOutcomesOf(
     (p) =>
       p.hit &&
       p.effect === 'adjust' &&
+      // 続くと止まる前提（sustained-stop.ts。D-256）は、止まるまで遅くしない
+      p.stopsAfterMonths === undefined &&
       ((p.ratio ?? 0) > FLAT_PLAN_ADJUST.spikeRatio ||
         // 続けて超えた: 前の月も同じ前提で超えていた（sustainedMonths = 2 か月）
         prevAdjust.has(p.id)),

@@ -1,4 +1,5 @@
 // 始める画面・部品の欄の見積（1 か月目の見込み・CDN の無効化の見込み・部品の差し替えの見込み）。
+import { withSustainedStops } from '../sustained-stop.ts';
 import {
   type Choices,
   componentsOf,
@@ -58,43 +59,46 @@ export function monthEstimate(
 ): EstimateResult {
   const components = p.components ?? state.components;
   const platform = STACKS[state.stackIndex]!.provider;
-  return estimate({
-    workload: workloadFor(sc, {
-      pv: state.basePV,
-      settings: p.settings ?? state.settings,
-      ssrCpuMs: nextSsrCpuMs(state),
-      mods: state.mods,
-      stock: sc.stock ? state.stock : null,
-      platform,
-      components,
-      framework: state.framework,
-      routes: state.routes,
-      legacyRouteDefaults: state.legacyRouteDefaults,
-      routeParts: state.routeParts,
-      // 過去の棋譜の取り込みを受けた後の来月の見積（提案を受けたときの見込み。D-241）
-      ...(analysisBurstFactor(state) !== 1
-        ? { analysisFactor: analysisBurstFactor(state) }
-        : {}),
-    }),
-    architecture: architectureFor(
-      state.stackIndex,
-      state.seats,
-      state.framework,
-      components,
-      p.withSwap && state.componentSwap
-        ? { [state.componentSwap.slot]: state.componentSwap.option }
-        : {},
-      state.storageOption,
-      withAnalysisMachines(
-        staticBuildOf(sc, state.stackIndex, state.framework, state.routes),
-        p.settings ?? state.settings,
-        components.analysis,
+  return withSustainedStops(
+    state,
+    estimate({
+      workload: workloadFor(sc, {
+        pv: state.basePV,
+        settings: p.settings ?? state.settings,
+        ssrCpuMs: nextSsrCpuMs(state),
+        mods: state.mods,
+        stock: sc.stock ? state.stock : null,
+        platform,
+        components,
+        framework: state.framework,
+        routes: state.routes,
+        legacyRouteDefaults: state.legacyRouteDefaults,
+        routeParts: state.routeParts,
+        // 過去の棋譜の取り込みを受けた後の来月の見積（提案を受けたときの見込み。D-241）
+        ...(analysisBurstFactor(state) !== 1
+          ? { analysisFactor: analysisBurstFactor(state) }
+          : {}),
+      }),
+      architecture: architectureFor(
+        state.stackIndex,
+        state.seats,
+        state.framework,
+        components,
+        p.withSwap && state.componentSwap
+          ? { [state.componentSwap.slot]: state.componentSwap.option }
+          : {},
+        state.storageOption,
+        withAnalysisMachines(
+          staticBuildOf(sc, state.stackIndex, state.framework, state.routes),
+          p.settings ?? state.settings,
+          components.analysis,
+        ),
+        // 容量の段は状態の契約（始めたばかりは最小の段。D-120）
+        { tiers: state.capacityTiers },
       ),
-      // 容量の段は状態の契約（始めたばかりは最小の段。D-120）
-      { tiers: state.capacityTiers },
-    ),
-    books: p.books,
-  });
+      books: p.books,
+    }),
+  );
 }
 
 /**

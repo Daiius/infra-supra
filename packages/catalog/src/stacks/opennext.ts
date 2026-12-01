@@ -36,7 +36,7 @@ export const OPENNEXT_DEFAULT_CHOICES: Choices = {
 };
 
 /** 画像の最適化の関数の 1 回の変換の時間（ms。仮定。VPS のホストで変換する時間 imageTransformCpuMs と同じ値）。 */
-const IMAGE_TRANSFORM_MS = 150;
+export const IMAGE_TRANSFORM_MS = 150;
 /** SQS のメッセージ 1 件を何リクエストと数えるか（送信・受信・削除。仮定）。 */
 const SQS_REQUESTS_PER_MESSAGE = 3;
 /**

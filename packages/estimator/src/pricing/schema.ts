@@ -136,6 +136,18 @@ export const AllowancePoolSchema = z.object({
    * 名前を挙げたときに premise の代わりに使う（メーターの premise があればそちらが先）。出典は sourceIds のまま。
    */
   premiseVariants: z.record(z.string(), Premise).optional(),
+  /**
+   * 超えても請求も停止もしない量（onExceed: adjust）が、どこで止まるか（D-256。Amplify Gen 3 の配信の込み）。
+   * 込みの multiple 倍を超えた月はその月に止まり（premise を block の前提として足す）、込みを超えた月が
+   * sustainedMonths か月続くとその月から止まる（月をまたぐ判定は使う側。前提の stopsAfterMonths）。
+   */
+  stopBeyond: z
+    .object({
+      multiple: z.number().finite().gt(1),
+      sustainedMonths: z.int().min(2),
+      premise: Premise,
+    })
+    .optional(),
   sourceIds: SourceIds,
 });
 export type AllowancePool = z.infer<typeof AllowancePoolSchema>;

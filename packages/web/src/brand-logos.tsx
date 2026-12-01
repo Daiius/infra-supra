@@ -27,6 +27,7 @@ export type BrandId =
   | 'supabase'
   | 'sakura'
   | 'aws'
+  | 'amplify'
   | 'gcp'
   | 'firebase'
   | 'neon'
@@ -47,6 +48,7 @@ export const BRANDS: Readonly<
   // simple-icons 16.36.0 に無い
   sakura: { title: 'さくらインターネット', monogram: 'さ' },
   aws: { title: 'AWS', monogram: 'AWS' },
+  amplify: { title: 'Amplify Gen 3', monogram: 'Amp' },
   gcp: { title: 'Google Cloud', icon: siGooglecloud },
   firebase: { title: 'Firebase', icon: siFirebase },
   neon: { title: 'Neon', icon: siNeon },
@@ -74,6 +76,7 @@ export const PLATFORM_BRANDS: Readonly<Record<Platform, BrandId[]>> = {
   'aws-opennext': ['aws'],
   netlify: ['netlify'],
   gcp: ['gcp', 'firebase'],
+  'aws-amplify-gen3': ['amplify'],
 };
 
 /** 部品の事業者 → ロゴ。 */

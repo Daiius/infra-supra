@@ -495,7 +495,9 @@ describe('Next.js の静的書き出し（D-80）', () => {
       expect(a.routes['document-ssr']).toBeUndefined();
       expect(a.routes.api).toBeDefined();
       expect(a.nodes.some((n) => n.id === 'build')).toBe(
-        ['cloudflare', 'vercel', 'netlify'].includes(d.platform),
+        ['cloudflare', 'vercel', 'netlify', 'aws-amplify-gen3'].includes(
+          d.platform,
+        ),
       );
       expect(a.name).toContain('（Next.js の静的書き出し）');
       expect(a.name).not.toContain('vinext');

@@ -96,6 +96,17 @@ const AURORA: Profile = {
   },
 };
 
+const gen3Backup = (plan: string, days: number): Profile => ({
+  default: {
+    pitrDays: 1,
+    text: 'Amplify Gen 3 のバックエンドは、直近 1 日の任意の時点に戻せます（新しいバックエンドの既定。追加の料金の記載なし）',
+  },
+  pitr: {
+    pitrDays: days,
+    text: `戻せる期間を ${plan} の上限の ${days} 日に延ばします（追加の料金の記載なし）`,
+  },
+});
+
 const PROFILES: Record<string, Profile> = {
   'aws:rds-postgres-t4g-micro': RDS,
   'aws:aurora-serverless-v2-io': AURORA,
@@ -121,6 +132,15 @@ const PROFILES: Record<string, Profile> = {
       text: 'Aurora DSQL は AWS Backup の全体のバックアップだけで、任意の時点への復元の記載がありません',
     },
   },
+  // Amplify Gen 3 のバックエンド（D-256）。新しいバックエンドの既定は 1 日、プランの上限まで延ばせる（追加の料金の記載なし）
+  'aws:amplify-gen3-basic': {
+    default: {
+      pitrDays: 0,
+      text: 'Amplify Gen 3 の Basic では、任意の時点に戻せません（バックアップからの復元は有料のプランだけ）',
+    },
+  },
+  'aws:amplify-gen3-pro': gen3Backup('Pro', 7),
+  'aws:amplify-gen3-pro-plus': gen3Backup('Pro Plus', 14),
   'gcp:cloud-sql-f1-micro': {
     default: {
       pitrDays: 7,

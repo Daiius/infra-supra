@@ -220,6 +220,10 @@ describe('棋譜解析の解析 1 件と、置き場の 1 件の上限（D-234�
       .sort();
     expect(stopped).toEqual(
       [
+        // Amplify Gen 3 の関数は 1 回 60 秒まで（D-256）
+        'amplify-gen3-basic',
+        'amplify-gen3-pro',
+        'amplify-gen3-pro-plus',
         'aws-amplify',
         'cloudflare-vinext-free',
         'cloudflare-vinext-paid',
@@ -272,6 +276,9 @@ describe('解析の区切り方と、止まる置き場（D-236・prd/17 PR-6）
     const hits = perRequestHits({ unit: 'game', candidates: c });
     expect(stopped(hits)).toEqual(
       [
+        'amplify-gen3-basic',
+        'amplify-gen3-pro',
+        'amplify-gen3-pro-plus',
         'cloudflare-vinext-free',
         'cloudflare-vinext-paid',
         'vercel-supabase-hobby',

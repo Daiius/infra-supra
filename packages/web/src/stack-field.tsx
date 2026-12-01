@@ -448,7 +448,10 @@ const planLabel = (plan: string): string =>
     ? '従量課金'
     : /^\d+gb$/i.test(plan)
       ? plan.toUpperCase()
-      : plan.charAt(0).toUpperCase() + plan.slice(1);
+      : plan
+          .split('-')
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ');
 
 /** 事業者の名前（その事業者の最初のブランド）。 */
 const providerTitle = (provider: string): string =>
