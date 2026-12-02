@@ -1676,6 +1676,7 @@ Hosting の料金・制限（$0.15/GB・SSR $0.30 / 100 万・$0.20 / GB 時間�
 - 事業者 `aws-amplify-gen3`・構成 3 つ（`amplify-gen3-basic`・`-pro`・`-pro-plus`。添字は末尾 12〜14）。料金は `providers/amplify-gen3.ts`（AWS の料金データに足す）、構成は `stacks/amplify-gen3.ts`。
 - フレームワーク: Next.js・Astro（CDN → 関数 → DB・ISR）、Vite の SPA・静的書き出し（CDN + Data API。画像の投稿の署名だけ Lambda）。
 - 部品: DB（込みのバックエンド / Aurora DSQL。公式の連携）・画像（Amplify の最適化 / 縮める / しない。後の 2 つは S3 + CloudFront）・ISR・**込みを超えたとき（`overage`: 止める（既定）/ 払う。有料のプランだけ）**・DB のバックアップ・メール（SES）。
+- 画面: 構成を選ぶタブは AWS の中にまとめ、カードのプランで「従量課金（Amplify Hosting）/ Gen 3 Basic / Gen 3 Pro / Gen 3 Pro Plus」を選ぶ（土台は別の事業者のまま。web の `tabOf`。製品ごとにボタンの塊を分け、狭い画面では塊の間で折り返す。2026-12-02 のユーザーの指摘）。
 - estimator: プールの `stopBeyond`（込みの何倍でその月に止まるか・何か月続くと止まるか）。game: 込みを超えた月が続いた数を履歴から数え、3 か月目に止める（`sustained-stop.ts`）。それまでは月の報告で「あと N か月」を知らせる。
 
 ### 27.4 文書の食い違いと仮定

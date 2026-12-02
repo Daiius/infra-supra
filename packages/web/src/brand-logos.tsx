@@ -79,6 +79,15 @@ export const PLATFORM_BRANDS: Readonly<Record<Platform, BrandId[]>> = {
   'aws-amplify-gen3': ['amplify'],
 };
 
+/**
+ * 構成の土台 → 構成を選ぶ事業者のタブ（同じ会社の別の製品は 1 つのタブにまとめ、カードの中のプランで選ぶ）。
+ * Amplify Gen 3 は AWS のタブの中のプラン（従量課金の Amplify Hosting と並べる）。
+ */
+export const tabOf = (provider: string): string =>
+  provider === 'aws-amplify-gen3' || provider === 'aws-opennext'
+    ? 'aws'
+    : provider;
+
 /** 部品の事業者 → ロゴ。 */
 export const COMPONENT_BRAND: Readonly<Record<ComponentProvider, BrandId>> = {
   ...(Object.fromEntries(

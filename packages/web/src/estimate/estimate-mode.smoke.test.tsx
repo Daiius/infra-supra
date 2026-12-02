@@ -9,6 +9,7 @@ import {
   within,
 } from '@testing-library/react';
 import { STACKS } from 'game';
+import { tabOf } from '../brand-logos.tsx';
 import { describe, expect, it } from 'vitest';
 import {
   ensurePartsList,
@@ -69,7 +70,7 @@ const pickerRadio = (name: 'stack' | 'framework', value: string) => {
   if (name === 'framework')
     return pickerRadios('framework').find((r) => r.value === value)!;
   showSetupTab('stack');
-  const provider = STACKS.find((s) => s.id === value)!.provider;
+  const provider = tabOf(STACKS.find((s) => s.id === value)!.provider);
   const tab = document.querySelector<HTMLInputElement>(
     `input[name="stack"][value="${provider}"]`,
   )!;

@@ -29,12 +29,12 @@ describe('ゲームモードの画面', () => {
       document.querySelector<HTMLElement>(
         'section[data-stack][aria-current="true"]',
       )!;
-    // 隠した構成（D-100）は出ず、タブは事業者 5 つ。カードは選んでいるものだけ（D-221）
+    // 隠した構成（D-100）は出ず、タブは事業者 5 つ（Amplify Gen 3 は AWS のタブの中）。カードは選んでいるものだけ（D-221）
     expect(
       screen
         .getAllByRole<HTMLInputElement>('radio')
         .filter((r) => r.name === 'stack'),
-    ).toHaveLength(6);
+    ).toHaveLength(5);
     expect(document.querySelectorAll('section[data-stack]').length).toBe(1);
     // 事業者のタブとプランで選ぶ
     fireEvent.click(getRadio({ name: /^Vercel Pro/ }));
@@ -67,7 +67,6 @@ describe('ゲームモードの画面', () => {
       'sakura',
       'aws',
       'gcp',
-      'aws-amplify-gen3',
     ]);
     const current = () =>
       document.querySelector<HTMLElement>(
@@ -87,8 +86,14 @@ describe('ゲームモードの画面', () => {
     expect(document.activeElement).toBe(radios[1]);
     fireEvent.keyDown(radios[1]!, { key: 'ArrowLeft' });
     expect(current().dataset.stack).toBe('cloudflare-vinext-free');
+    // AWS のタブは従量課金の Amplify Hosting と Amplify Gen 3 の 3 プラン
     fireEvent.click(radios[3]!);
-    expect(plans()).toHaveLength(1);
+    expect(plans()).toHaveLength(4);
+    expect(
+      [...current().querySelectorAll('[data-plan-chips] label')].map(
+        (l) => l.textContent,
+      ),
+    ).toEqual(['従量課金', 'Gen 3 Basic', 'Gen 3 Pro', 'Gen 3 Pro Plus']);
   });
 
   it('W-26 始める画面のインフラの構成: カードの中のプランのチップはカードの要素を作り直さず中身を替える（D-221）', async () => {

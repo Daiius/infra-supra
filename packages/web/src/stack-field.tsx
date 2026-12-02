@@ -26,8 +26,14 @@ import {
   type Scenario,
   type SetupSlot,
 } from 'game';
+import type { Platform } from 'catalog';
 import { useCallback, useState, type ReactNode } from 'react';
-import { BRANDS, PLATFORM_BRANDS, PlatformMarks } from './brand-logos.tsx';
+import {
+  BRANDS,
+  PLATFORM_BRANDS,
+  PlatformMarks,
+  tabOf,
+} from './brand-logos.tsx';
 import { ChoiceTabs } from './choice-tabs.tsx';
 import { Info, MoreDetails } from './info.tsx';
 import { EffortBar, EffortDetail } from './scenario-briefing.tsx';
@@ -453,6 +459,11 @@ const planLabel = (plan: string): string =>
           .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
           .join(' ');
 
+/** 1 つのタブに別の製品が混ざるとき、プランの名前に添える製品の名前。 */
+const PLAN_PRODUCT: Partial<Record<string, string>> = {
+  'aws-amplify-gen3': 'Gen 3',
+};
+
 /** 事業者の名前（その事業者の最初のブランド）。 */
 const providerTitle = (provider: string): string =>
   BRANDS[PLATFORM_BRANDS[provider as keyof typeof PLATFORM_BRANDS][0]!].title;
@@ -478,6 +489,15 @@ function PlanChips({
 }) {
   const distinct =
     new Set(plans.map((i) => STACKS[i]!.plan)).size === plans.length;
+  // 土台（製品）ごとに分ける（並びは plans の順）
+  const groups = [...new Set(plans.map((i) => STACKS[i]!.provider))].map((p) =>
+    plans.filter((i) => STACKS[i]!.provider === p),
+  );
+  const label = (i: number) => {
+    const product = PLAN_PRODUCT[STACKS[i]!.provider];
+    const plan = planLabel(STACKS[i]!.plan);
+    return product ? `${product} ${plan}` : plan;
+  };
   return (
     <div
       role="radiogroup"
@@ -489,30 +509,31 @@ function PlanChips({
     >
       <span className="font-semibold">プラン:</span>
       {/* 枠つきの切り替えボタン（選んだプランを塗る。選択肢だと分かるように枠で囲む。D-221） */}
-      <div className="join">
-        {plans.map((i) => (
-          <label
-            key={i}
-            className={clsx(
-              'join-item btn gap-1 btn-sm btn-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-primary',
-              i === shown ? '' : 'btn-outline bg-base-100',
-            )}
-          >
-            <input
-              type="radio"
-              name="stack-plan"
-              value={STACKS[i]!.id}
-              className="sr-only"
-              aria-label={stackName(i, framework, false)}
-              checked={i === value}
-              onChange={() => onChange(i)}
-            />
-            {distinct
-              ? planLabel(STACKS[i]!.plan)
-              : stackName(i, framework, false)}
-          </label>
-        ))}
-      </div>
+      {/* 製品ごとの塊（Amplify Hosting と Gen 3 など）。狭い画面では塊の間で折り返す */}
+      {groups.map((g) => (
+        <div key={g[0]} className="join">
+          {g.map((i) => (
+            <label
+              key={i}
+              className={clsx(
+                'join-item btn gap-1 btn-sm btn-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-primary',
+                i === shown ? '' : 'btn-outline bg-base-100',
+              )}
+            >
+              <input
+                type="radio"
+                name="stack-plan"
+                value={STACKS[i]!.id}
+                className="sr-only"
+                aria-label={stackName(i, framework, false)}
+                checked={i === value}
+                onChange={() => onChange(i)}
+              />
+              {distinct ? label(i) : stackName(i, framework, false)}
+            </label>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -570,10 +591,12 @@ export function StackField({
     (s) => !s.hidden || s.index === alsoShow,
   ).map((s) => s.index);
   // タブは事業者ごと、プランはカードの中で選ぶ（D-221）。その事業者へ移るときは最初のプラン
-  const providers = [...new Set(shownStacks.map((i) => STACKS[i]!.provider))];
+  const providers = [
+    ...new Set(shownStacks.map((i) => tabOf(STACKS[i]!.provider))),
+  ];
   const plansOf = (p: string) =>
-    shownStacks.filter((i) => STACKS[i]!.provider === p);
-  const currentProvider = STACKS[value]!.provider;
+    shownStacks.filter((i) => tabOf(STACKS[i]!.provider) === p);
+  const currentProvider = tabOf(STACKS[value]!.provider);
   const stackOf = (p: string) =>
     p === currentProvider ? value : plansOf(p)[0]!;
   // タブは事業者の名前だけ（プランはカードの中。D-221）
@@ -587,9 +610,7 @@ export function StackField({
       value={currentProvider}
       onChange={(p) => onChange(stackOf(p))}
       tab={(p) => ({
-        mark: (
-          <PlatformMarks platform={STACKS[stackOf(p)]!.provider} primaryOnly />
-        ),
+        mark: <PlatformMarks platform={p as Platform} primaryOnly />,
         label: tabName(p),
       })}
       flag={(p) =>
