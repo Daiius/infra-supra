@@ -225,7 +225,7 @@ export function composeAmplifyGen3(
           facts: ['bcu', 'no-realtime'],
           billing: amplify({
             'instance-hours': meter('bcu'),
-            'storage-gb-month': 'storage',
+            'storage-gb-month': meter('storage'),
             // SPA は Data API のノードが応答の転送を数える
             ...(spa ? {} : { 'egress-gb': 'data-transfer' }),
           }),

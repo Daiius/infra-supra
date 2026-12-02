@@ -466,20 +466,16 @@ function gen3Plan(t: Tier, cloudwatchLogs: MeterInput): PlanInput {
         price: OVERAGE.bcuHour,
         sourceIds: ['gen3Prices', 'gen3Plans'],
       }),
-      {
+      // 保存も超過の課金がオフ（既定）なら払わない（Basic は 1 GiB で止まるので、込みを超える量は出ない）
+      ...metered(t, {
         id: 'storage',
         label: 'DB の保存（Amplify Gen 3: database storage）',
         resource: 'storage-gb-month',
         unit: 'gb-month',
-        allowancePool: poolId(t, 'storage'),
-        // Basic は 1 GiB で止まるので、込みを超える量は出ない
-        pricing: {
-          model: 'flat',
-          per: 1,
-          unitPrice: t.id === 'basic' ? 0 : OVERAGE.storageGbMonth,
-        },
+        pool: 'storage',
+        price: OVERAGE.storageGbMonth,
         sourceIds: ['gen3Prices', 'gen3Plans'],
-      },
+      }),
       {
         ...cloudwatchLogs,
         label: 'ログの取り込み（CloudWatch Logs: Amplify の runtime logs）',

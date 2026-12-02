@@ -45,6 +45,13 @@ describe('Amplify Gen 3', () => {
       12,
     ).find((x) => x.streak);
     expect(t?.streak).toEqual({ months: 2, stopsAfter: 3 });
+    // 止まった月（3 か月目）には「あと N か月」を出さない
+    expect(
+      premiseTrends(
+        s.history.map((m) => m.snapshots),
+        12,
+      ).some((x) => x.streak),
+    ).toBe(false);
     const id = 'pool:aws:amplify-gen3-pro:gen3-pro-requests';
     expect(
       s.history.map((m) => m.premises.find((p) => p.id === id)!.effect),

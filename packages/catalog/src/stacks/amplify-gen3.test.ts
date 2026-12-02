@@ -76,6 +76,35 @@ describe('Amplify Gen 3 の構成', () => {
     );
   });
 
+  it('DB の保存も、超過の課金がオフ（既定）なら込みを超えても払わない（10 GB〜10 GiB の間）', () => {
+    const base = articleCommunity(300_000);
+    const w = { ...base, db: { ...base.db, sizeGB: 10.5 } };
+    const at = (choices: Choices) =>
+      estimate({
+        workload: w,
+        architecture: composeStack('amplify-gen3-pro', choices),
+        books,
+      });
+    // S3（画像の原本）の storage と分けるため、Amplify のプランの行だけ数える
+    const db = (r: ReturnType<typeof at>, meterId: string) =>
+      r.bill.lines
+        .filter(
+          (l) =>
+            l.priceRef.planId === 'amplify-gen3-pro' &&
+            l.priceRef.meterId === meterId,
+        )
+        .reduce((a, l) => a + (l.amount ?? 0), 0);
+    const off = at({});
+    expect(db(off, 'storage')).toBe(0);
+    expect(db(off, 'storage-capped')).toBe(0);
+    expect(
+      off.premises.find(
+        (p) => p.id === 'pool:aws:amplify-gen3-pro:gen3-pro-storage',
+      ),
+    ).toMatchObject({ hit: true, effect: 'block' });
+    expect(db(at({ overage: 'on' }), 'storage')).toBeGreaterThan(0);
+  });
+
   it('Basic は「払う」を選んでも止まる', () => {
     const r = run('basic', 300_000, { overage: 'on' });
     expect(

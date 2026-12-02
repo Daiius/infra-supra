@@ -227,7 +227,8 @@ export function premiseTrends(
     let streakMonths = 0;
     for (let i = now - 1; i >= 0 && (ratios[i] ?? 0) > 1; i--) streakMonths++;
     const streak =
-      meta.stopsAfterMonths !== undefined && hitNow
+      // 止まった月（effect が block に替わった。sustained-stop.ts）は先の話を出さない（知らせの判定と同じ）
+      meta.stopsAfterMonths !== undefined && hitNow && meta.effect !== 'block'
         ? { months: streakMonths, stopsAfter: meta.stopsAfterMonths }
         : undefined;
     const wasBelow = (prevLatest ?? 0) <= 1;
