@@ -10,6 +10,7 @@ import {
   type GameState,
 } from './index.ts';
 import { hitStreak } from './sustained-stop.ts';
+import { premiseTrends } from './trends.ts';
 
 const idx = (id: string) => STACKS.findIndex((s) => s.id === id);
 const PRO = idx('amplify-gen3-pro');
@@ -32,8 +33,18 @@ describe('Amplify Gen 3', () => {
   it('配信の込みを超えた月が 3 か月続くと止まり、それまでは知らせだけ（請求も速さも変わらない）', () => {
     const s = months(start(PRO, 'on'), 3);
     expect(s.history.map((m) => m.status)).toEqual(['ok', 'ok', 'down']);
-    expect(s.history[0]!.notes.join()).toContain('あと 2 か月続くと止まります');
-    expect(s.history[1]!.notes.join()).toContain('あと 1 か月続くと止まります');
+    expect(s.history[0]!.notes.join()).toContain(
+      'CDN のリクエストが込みを超過（1 / 3 か月目）',
+    );
+    expect(s.history[1]!.notes.join()).toContain(
+      'CDN のリクエストが込みを超過（2 / 3 か月目）',
+    );
+    // 上限の推移のグラフにも、続けて超えた月の数を出す
+    const t = premiseTrends(
+      s.history.slice(0, 2).map((m) => m.snapshots),
+      12,
+    ).find((x) => x.streak);
+    expect(t?.streak).toEqual({ months: 2, stopsAfter: 3 });
     const id = 'pool:aws:amplify-gen3-pro:gen3-pro-requests';
     expect(
       s.history.map((m) => m.premises.find((p) => p.id === id)!.effect),

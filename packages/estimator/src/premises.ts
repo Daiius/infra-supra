@@ -51,6 +51,8 @@ export type PlatformPremise = {
   accumulates?: boolean;
   /** 当たった月がこの数だけ続くと止まる（その月に止まる。料金データの stopBeyond.sustainedMonths。D-256）。 */
   stopsAfterMonths?: number;
+  /** 続くと止まる込みの短い名前（料金データの stopBeyond.label。stopsAfterMonths と一緒に付く）。 */
+  stopLabel?: string;
   /** 仮定に基づく判定か（ホストの容量など）。 */
   assumption?: string;
   /**
@@ -364,7 +366,9 @@ export function assessPremises(input: {
           limit: pool.quantity,
           unit: pool.unit,
           accumulates: pool.unit === 'gb-month',
-          ...(stop ? { stopsAfterMonths: stop.sustainedMonths } : {}),
+          ...(stop
+            ? { stopsAfterMonths: stop.sustainedMonths, stopLabel: stop.label }
+            : {}),
           ...(spikeDay
             ? {
                 assumption:

@@ -1677,7 +1677,7 @@ Hosting の料金・制限（$0.15/GB・SSR $0.30 / 100 万・$0.20 / GB 時間�
 - フレームワーク: Next.js・Astro（CDN → 関数 → DB・ISR）、Vite の SPA・静的書き出し（CDN + Data API。画像の投稿の署名だけ Lambda）。
 - 部品: DB（込みのバックエンド / Aurora DSQL。公式の連携）・画像（Amplify の最適化 / 縮める / しない。後の 2 つは S3 + CloudFront）・ISR・**込みを超えたとき（`overage`: 止める（既定）/ 払う。有料のプランだけ）**・DB のバックアップ・メール（SES）。
 - 画面: 構成を選ぶタブは AWS の中にまとめる。カードで先に製品（従量の組み方 / Amplify Gen 3）を選び、Gen 3 のときだけプラン（Basic・Pro・Pro Plus）の行が 3 つになる。従量の組み方の名前はフレームワークで替える（Next.js は「Amplify Hosting」、SPA・静的書き出しは「S3 + CloudFront」）。土台は別の事業者のまま（web の `tabOf`・`productLabel`。2026-12-02 のユーザーの指摘）。
-- estimator: プールの `stopBeyond`（込みの何倍でその月に止まるか・何か月続くと止まるか）。game: 込みを超えた月が続いた数を履歴から数え、3 か月目に止める（`sustained-stop.ts`）。それまでは月の報告で「あと N か月」を知らせる。
+- estimator: プールの `stopBeyond`（込みの何倍でその月に止まるか・何か月続くと止まるか）。game: 込みを超えた月が続いた数を履歴から数え、3 か月目に止める（`sustained-stop.ts`）。それまでは月の報告で「CDN のリクエストが込みを超過（2 / 3 か月目）」と短く知らせ（込みの短い名前は料金データの `stopBeyond.label`）、上限の使用率の推移のグラフにも「● 超過 2 / 3 か月目」と ●●○ の枠を出して欄を開く（2026-12-02 のユーザーの指摘）。
 
 ### 27.4 文書の食い違いと仮定
 

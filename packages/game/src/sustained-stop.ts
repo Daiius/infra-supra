@@ -40,9 +40,9 @@ export function sustainedNotes(
   return premises.flatMap((p) => {
     if (!p.hit || p.stopsAfterMonths === undefined || p.effect === 'block')
       return [];
-    const left = p.stopsAfterMonths - hitStreak(state.history, p.id);
+    const streak = hitStreak(state.history, p.id);
     return [
-      `プランの込みを超えています（請求は増えません）。あと ${left} か月続くと止まります: ${p.text}`,
+      `${p.stopLabel ?? 'プランの込み'}が込みを超過（${streak} / ${p.stopsAfterMonths} か月目）。${p.stopsAfterMonths} か月続くと配信が止まります`,
     ];
   });
 }

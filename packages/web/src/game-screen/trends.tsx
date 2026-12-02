@@ -357,7 +357,9 @@ export function Trends({
           // 先で超える見込み（▲）があるときだけ開いて出す（prd/16）
           <details
             className="collapse-arrow collapse rounded-box border border-base-300"
-            open={trends.some((t) => !t.hitNow && t.monthsUntil !== null)}
+            open={trends.some(
+              (t) => (!t.hitNow && t.monthsUntil !== null) || t.streak,
+            )}
             data-limit-trends
           >
             <summary className="collapse-title min-h-0 py-2 text-sm font-semibold">
@@ -398,16 +400,21 @@ function TrendCard({
   const blocked = t.hitNow && hitTone(t.effect) === 'error';
   const status = blocked
     ? { cls: HIT_BADGE.error, label: `✗ ${hitLabel(t.effect)}` }
-    : t.hitNow
-      ? { cls: HIT_BADGE.warning, label: `● ${hitLabel(t.effect)}` }
-      : t.monthsUntil !== null
-        ? {
-            cls: 'badge-warning',
-            label: `▲ ${t.monthsUntil} か月後に超える見込み`,
-          }
-        : t.latest >= 0.5
-          ? { cls: 'badge-info', label: '◐ あと少し' }
-          : { cls: 'badge-ghost', label: '○ まだ遠い' };
+    : t.streak
+      ? {
+          cls: HIT_BADGE.warning,
+          label: `● 超過 ${t.streak.months} / ${t.streak.stopsAfter} か月目`,
+        }
+      : t.hitNow
+        ? { cls: HIT_BADGE.warning, label: `● ${hitLabel(t.effect)}` }
+        : t.monthsUntil !== null
+          ? {
+              cls: 'badge-warning',
+              label: `▲ ${t.monthsUntil} か月後に超える見込み`,
+            }
+          : t.latest >= 0.5
+            ? { cls: 'badge-info', label: '◐ あと少し' }
+            : { cls: 'badge-ghost', label: '○ まだ遠い' };
   const peak = Math.max(
     ...t.ratios.map((r) => r ?? 0),
     ...t.projection.map((p) => p.ratio),
@@ -450,6 +457,24 @@ function TrendCard({
         )}
       </div>
       <div className="mb-1 text-sm">{t.text}</div>
+      {/* 続くと止まる込み（D-256）: 超えた月の数を止まるまでの枠で見せる（● 超えた月・○ 残り） */}
+      {t.streak && (
+        <div
+          className="mb-1 flex items-center gap-2 text-xs"
+          data-overage-streak
+        >
+          <span aria-hidden className="tracking-widest text-warning">
+            {'●'.repeat(Math.min(t.streak.months, t.streak.stopsAfter))}
+            <span className="opacity-40">
+              {'○'.repeat(Math.max(0, t.streak.stopsAfter - t.streak.months))}
+            </span>
+          </span>
+          <span>
+            あと {t.streak.stopsAfter - t.streak.months}{' '}
+            か月超えると配信が止まります
+          </span>
+        </div>
+      )}
       <LineChart
         months={months}
         height={120}

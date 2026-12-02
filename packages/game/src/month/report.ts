@@ -144,6 +144,9 @@ export function reportOf(
           ratio: p.ratio!,
           hit: p.hit,
           accumulates: p.accumulates ?? false,
+          ...(p.stopsAfterMonths !== undefined
+            ? { stopsAfterMonths: p.stopsAfterMonths }
+            : {}),
           ...(parts ? { parts } : {}),
         };
       }),

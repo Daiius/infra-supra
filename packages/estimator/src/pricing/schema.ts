@@ -145,6 +145,8 @@ export const AllowancePoolSchema = z.object({
     .object({
       multiple: z.number().finite().gt(1),
       sustainedMonths: z.int().min(2),
+      /** 込みの短い名前（「CDN のリクエスト」。月の報告の短い知らせに使う）。 */
+      label: z.string().min(1),
       premise: Premise,
     })
     .optional(),

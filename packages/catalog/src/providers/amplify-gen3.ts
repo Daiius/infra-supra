@@ -154,6 +154,7 @@ const deliveryPool = (t: Tier, what: 'requests' | 'transfer'): PoolInput => {
           stopBeyond: {
             multiple: 3,
             sustainedMonths: 3,
+            label: what === 'requests' ? 'CDN のリクエスト' : '転送',
             premise: `Amplify Gen 3 ${t.name} は、${what === 'requests' ? 'CDN のリクエスト' : '転送'}がその月に込みの 3 倍（${what === 'requests' ? man(quantity * 3) : `${n(quantity * 3)} GB`}）を超えると、その月の配信が止まります`,
           },
         }),
