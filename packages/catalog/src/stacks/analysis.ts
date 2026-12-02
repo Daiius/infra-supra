@@ -10,6 +10,7 @@
 // - hybrid: 端末で簡易解析（保存しない）、詳細解析はアプリと同じ実行環境（same と同じ構成 + 端末の配布）
 // 値（受けて書く CPU・配るファイルの大きさ・worker の常駐のメモリ）はゲーム上の仮定。正確さ・端末の差・滞留の満足度は prd/17 PR-8。
 import type { ArchitectureInput, WorkloadInput } from 'estimator';
+import { AMPLIFY_GEN3_DATA_API } from './amplify-gen3.ts';
 import { partOptions, transferNodes, type PartDef } from './connections.ts';
 import { vpsNode } from './sakura.ts';
 import { bill as awsBill, LAMBDA_GB_PER_VCPU } from './aws.ts';
@@ -375,6 +376,7 @@ const RUNTIME: Record<Platform, string> = {
   'aws-opennext': 'Lambda',
   netlify: 'Netlify のバックグラウンド関数',
   gcp: 'Cloud Run',
+  'aws-amplify-gen3': '同じアカウントの Lambda（Amplify の関数とは別の関数）',
 };
 
 /** 構成ごとの「アプリと同じ実行環境」の選択肢の名前（具体的なサービスの名前で見せる）。 */
@@ -386,6 +388,7 @@ const SERVICE: Record<Platform, string> = {
   'aws-opennext': 'AWS Lambda',
   netlify: 'Netlify Background Functions',
   gcp: 'Cloud Run',
+  'aws-amplify-gen3': 'AWS Lambda',
 };
 
 const PLATFORMS = Object.keys(RUNTIME) as Platform[];
@@ -393,7 +396,7 @@ const PLATFORMS = Object.keys(RUNTIME) as Platform[];
 const sameNote = (p: Platform) =>
   p === 'sakura'
     ? '解析を同じ VPS の別のプロセスで動かします。月額は変わりませんが、解析の CPU がアプリと同じ VPS の使用率に入り、混むとページも解析も遅くなります'
-    : `解析を${RUNTIME[p]}で動かします（${p === 'aws' ? 'Amplify の SSR はキューから起こせないので、同じアカウントに別の関数を置きます' : '今のアプリと同じ所'}）。使った分だけ払う従量で、件数が増えても並べて動きますが、1 件の CPU・時間の上限（事業者ごと）に当たると止まります`;
+    : `解析を${RUNTIME[p]}で動かします（${p === 'aws' || p === 'aws-amplify-gen3' ? 'Amplify の SSR はキューから起こせないので、同じアカウントに別の関数を置きます' : '今のアプリと同じ所'}）。使った分だけ払う従量で、件数が増えても並べて動きますが、1 件の CPU・時間の上限（事業者ごと）に当たると止まります`;
 
 const CLIENT_NOTE =
   '解析のエンジンと軽い評価関数をブラウザに配り（WebAssembly）、利用者の端末で解析します。サーバーの解析の CPU は 0 になり、代わりに配るファイル（大きさはゲーム上の仮定）の転送が増えます。' +
@@ -592,7 +595,11 @@ const EXTRA_TARGETS: readonly string[] = [
 const fnHosts = (o: ComponentOption): ComponentOption => ({
   ...o,
   hosts: (o.hosts ?? []).filter(
-    (h) => !(o.platform === 'aws' && h === 'aws-opennext'),
+    (h) =>
+      !(
+        o.platform === 'aws' &&
+        (h === 'aws-opennext' || h === 'aws-amplify-gen3')
+      ),
   ),
 });
 
@@ -852,9 +859,15 @@ function asyncComputeFor(n: ArchNodeIn): ArchNodeIn | undefined {
   if (
     c.kind !== 'function' ||
     n.billing?.provider !== 'aws' ||
-    n.billing.planId !== 'amplify-hosting'
+    (n.billing.planId !== 'amplify-hosting' &&
+      !n.billing.planId.startsWith('amplify-gen3-'))
   )
     return undefined;
+  return analysisLambda(n.billing.accountId);
+}
+
+/** 積んだ解析を動かす Lambda（1 vCPU 相当のメモリ）。 */
+function analysisLambda(accountId: string): ArchNodeIn {
   return {
     id: ANALYSIS_FN_NODE_ID,
     role: 'compute',
@@ -865,7 +878,8 @@ function asyncComputeFor(n: ArchNodeIn): ArchNodeIn | undefined {
       concurrency: 1,
     },
     billing: {
-      ...n.billing,
+      accountId,
+      provider: 'aws',
       planId: 'lambda',
       meters: { invocations: 'requests', 'memory-gb-hours': 'compute' },
     },
@@ -910,6 +924,12 @@ export function applyAnalysis(
     // アプリの処理がキューから起こせない（Amplify の SSR）なら、同じアカウントの別の関数で解析し、DB へは API と同じ先に書く
     const app = arch.nodes.find((n) => api.includes(n.id) && isAppCompute(n));
     const fn = app && asyncComputeFor(app);
+    // アプリの処理が無く、ブラウザが Data API を直接呼ぶ構成（Amplify Gen 3 の SPA。D-256）も、解析は別の関数が動かして DB に書く
+    if (!app && api[0] === AMPLIFY_GEN3_DATA_API) {
+      const lambda = analysisLambda('aws');
+      routes['api-async'] = [lambda.id, ...api.slice(1)];
+      return { ...arch, nodes: [...arch.nodes, lambda], routes };
+    }
     if (app && fn) {
       routes['api-async'] = [fn.id, ...api.slice(api.indexOf(app.id) + 1)];
       return { ...arch, nodes: [...arch.nodes, fn], routes };

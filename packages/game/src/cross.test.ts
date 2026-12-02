@@ -108,6 +108,9 @@ describe('アカウントの工数', () => {
       'netlify-supabase-personal': 'supabase,aws:1',
       'netlify-supabase-pro': 'supabase,aws:1',
       'gcp-cloud-run': 'aws:0.5',
+      'amplify-gen3-basic': ':0',
+      'amplify-gen3-pro': ':0',
+      'amplify-gen3-pro-plus': ':0',
     });
     for (const s of STACKS)
       for (const f of ['vite-spa', 'astro', 'nextjs-export'] as const)

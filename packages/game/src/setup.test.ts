@@ -180,6 +180,11 @@ describe('SPA の API の応答のキャッシュ（D-37）', () => {
   it('SPA では全構成で apiCache を選び、Next.js では出ない', () => {
     for (const s of STACKS) {
       const spa = setupSlots(ARTICLE_COMMUNITY, s.index, 'vite-spa');
+      // Amplify Gen 3 の SPA は Data API を直接呼び、CDN でキャッシュする口が無いので出さない（D-256）
+      if (s.provider === 'aws-amplify-gen3') {
+        expect(spa.some((x) => x.slot === 'apiCache')).toBe(false);
+        continue;
+      }
       const api = spa.find((x) => x.slot === 'apiCache')!;
       expect(api.fixed).toBe(false);
       expect(api.options.map((o) => o.id)).toContain('none');

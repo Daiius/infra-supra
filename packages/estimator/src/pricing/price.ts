@@ -92,6 +92,8 @@ export type LineItem = {
   /** 金額。料金未取得（unpriced）のときは null で、合計には入らない。 */
   amount: number | null;
   status: 'priced' | 'unpriced' | 'blocked';
+  /** blocked のときの、込みを超えた分の挙動（adjust は止まらない。画面の札に使う）。 */
+  overage?: Exclude<OverageBehavior, 'bill'>;
   priceRef: PriceRef;
   /** 表示名（料金データのメーター・基本料・クレジットの label。D-75）。無ければ表示側が ID から作る。 */
   label?: string;
@@ -413,6 +415,7 @@ export function priceUsage(input: {
         ...base,
         amount: 0,
         status: 'blocked',
+        overage: behavior,
         billableQuantity: 0,
       });
       continue;

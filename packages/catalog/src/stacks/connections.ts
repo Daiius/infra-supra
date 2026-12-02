@@ -124,6 +124,7 @@ const ALL_PLATFORMS = [
   'aws-opennext',
   'netlify',
   'gcp',
+  'aws-amplify-gen3',
 ] as const satisfies readonly Platform[];
 
 /**
@@ -332,7 +333,7 @@ export const CONNECTION_RULES: readonly ConnectionRule[] = [
     sources: at('2026-11-02', [
       'https://bunny.net/docs/cdn.md',
       'https://bunny.net/pricing/cdn/',
-      'https://aws.amazon.com/amplify/pricing/',
+      'https://aws.amazon.com/amplify/amplifyhosting/',
     ]),
   },
   {
@@ -752,6 +753,7 @@ export const CONNECTION_RULES: readonly ConnectionRule[] = [
         'aws-opennext',
         'netlify',
         'gcp',
+        'aws-amplify-gen3',
       ],
       role: 'compute',
       port: 'https-api',
@@ -1013,8 +1015,8 @@ export const OUTBOUND: readonly TransferItem[] = [
     basis:
       'Amplify の SSR から外への通信の課金は料金ページに記載が無い（未確認・数えない）',
     sources: [
-      ...at('2026-11-01', ['https://aws.amazon.com/amplify/pricing/']),
-      ...at('2026-11-02', ['https://aws.amazon.com/amplify/pricing/']),
+      ...at('2026-11-01', ['https://aws.amazon.com/amplify/amplifyhosting/']),
+      ...at('2026-11-02', ['https://aws.amazon.com/amplify/amplifyhosting/']),
     ],
   },
   {

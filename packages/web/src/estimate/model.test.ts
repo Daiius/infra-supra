@@ -732,7 +732,7 @@ describe('費用の曲線（D-74）', () => {
     ).not.toContain('aws-amplify');
   });
 
-  it('色は会社に固定（AWS の 2 つの構成は同じ色で、7 事業者が 6 色の枠に収まる。D-88）', () => {
+  it('色は会社に固定（AWS の構成は同じ色で、7 事業者が 6 色の枠に収まる。D-88）', () => {
     const c = costCurves(
       normalizeInput({}),
       compareStacks(normalizeInput({})).map((r) => r.stack),
@@ -746,7 +746,8 @@ describe('費用の曲線（D-74）', () => {
     // 同じ事業者の中で形（variant）が重ならない
     const keys = c.map((s) => `${s.provider}:${s.variant}`);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(Math.max(...c.map((s) => s.variant))).toBeLessThan(3);
+    expect(Math.max(...c.map((s) => s.variant))).toBeLessThan(4);
+    expect(curveColorSlot('aws-amplify-gen3')).toBe(curveColorSlot('aws'));
   });
 });
 

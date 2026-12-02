@@ -1064,8 +1064,14 @@ function LineTable({ lines }: { lines: LineView[] }) {
                   </span>
                 )}
                 {l.status === 'blocked' && (
-                  <span className="badge badge-error badge-xs ml-1">
-                    止まる
+                  <span
+                    className={`badge badge-xs ml-1 ${l.overage === 'adjust' || l.overage === 'throttle' ? 'badge-warning' : 'badge-error'}`}
+                  >
+                    {l.overage === 'adjust'
+                      ? '込みを超過'
+                      : l.overage === 'throttle'
+                        ? '遅くなる'
+                        : '止まる'}
                   </span>
                 )}
                 {l.credit && (
@@ -1219,7 +1225,12 @@ function Comparison({
   );
 }
 
-const SHAPES: readonly MarkShape[] = ['circle', 'square', 'diamond'];
+const SHAPES: readonly MarkShape[] = [
+  'circle',
+  'square',
+  'diamond',
+  'triangle',
+];
 const pvLabel = (v: number) => (v >= 1e6 ? `${v / 1e6}M` : `${v / 1e3}K`);
 const usdTick = (v: number) => (v >= 1e3 ? `$${v / 1e3}K` : `$${v}`);
 const usdShort = (n: number) =>

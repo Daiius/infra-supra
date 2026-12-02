@@ -239,6 +239,7 @@ describe('部品の組み合わせ', () => {
         'isrCache',
         'minInstances',
         'ogp',
+        'overage',
         'realtime',
         'storage',
       ].sort(),
@@ -250,6 +251,9 @@ describe('実行ごとのログ（D-92）', () => {
   const LOGGED = new Set([
     'aws:lambda',
     'aws:amplify-hosting',
+    'aws:amplify-gen3-basic',
+    'aws:amplify-gen3-pro',
+    'aws:amplify-gen3-pro-plus',
     'gcp:cloud-run',
     'cloudflare:workers-paid',
   ]);

@@ -26,6 +26,8 @@ export type PremiseSnapshot = {
    * 前の月と変わったら、推移はそこで区切る（差し替えの前後で使い方が違うので、続いた系列として見込まない）。
    */
   parts?: string;
+  /** 込みを超えた月がこの数だけ続くと止まる（Amplify Gen 3 の配信。D-256）。 */
+  stopsAfterMonths?: number;
 };
 
 export type PremiseTrend = {
@@ -49,6 +51,10 @@ export type PremiseTrend = {
   earlierThanProjected: boolean;
   /** 見込みを出さなかった理由（話題になった月など）。 */
   projectionNote?: string;
+  /**
+   * 込みを超えた月が続くと止まる前提の、今月まで続けて超えた月の数と、止まる月の数（D-256）。今月超えていなければ付かない。
+   */
+  streak?: { months: number; stopsAfter: number };
   /** 最後の区間のうち、一時的に流量が増えた月として見込みの計算から除いた月の添字（線には描く）。 */
   excluded: number[];
 };
@@ -218,6 +224,13 @@ export function premiseTrends(
             totalMonths - (now - 1),
           );
     const hitNow = latest > 1;
+    let streakMonths = 0;
+    for (let i = now - 1; i >= 0 && (ratios[i] ?? 0) > 1; i--) streakMonths++;
+    const streak =
+      // 止まった月（effect が block に替わった。sustained-stop.ts）は先の話を出さない（知らせの判定と同じ）
+      meta.stopsAfterMonths !== undefined && hitNow && meta.effect !== 'block'
+        ? { months: streakMonths, stopsAfter: meta.stopsAfterMonths }
+        : undefined;
     const wasBelow = (prevLatest ?? 0) <= 1;
     trends.push({
       id,
@@ -238,6 +251,7 @@ export function premiseTrends(
         wasBelow &&
         prevLatest !== undefined &&
         (prevUntil === null || prevUntil > 1),
+      ...(streak ? { streak } : {}),
       ...(options.skipProjection !== undefined
         ? { projectionNote: options.skipProjection }
         : {}),

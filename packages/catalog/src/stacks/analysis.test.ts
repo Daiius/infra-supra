@@ -167,7 +167,9 @@ describe('構成', () => {
       const expected =
         def.platform === 'aws'
           ? [ANALYSIS_FN_NODE_ID, ...api.slice(api.indexOf('ssr') + 1)]
-          : api;
+          : def.platform === 'aws-amplify-gen3'
+            ? [ANALYSIS_FN_NODE_ID, ...api.slice(api.indexOf('fn') + 1)]
+            : api;
       expect(
         composeStack(def, { analysis: 'same' }).routes['api-async'],
         def.id,

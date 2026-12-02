@@ -26,6 +26,7 @@ const HOST_ACCOUNT: Record<Platform, string> = {
   'aws-opennext': 'aws',
   netlify: 'netlify',
   gcp: 'gcp',
+  'aws-amplify-gen3': 'aws',
 };
 
 type Dns = {
@@ -43,6 +44,7 @@ export function dnsOf(platform: Platform): Dns | undefined {
   switch (platform) {
     case 'aws':
     case 'aws-opennext':
+    case 'aws-amplify-gen3':
       return {
         label: 'Route 53（DNS）',
         provider: 'aws',

@@ -59,6 +59,8 @@ export function slotIneffective(
   // Vercel の CDN の料金（Flat Rate / On-demand。D-120）は Pro だけ（Hobby は込み分のまま）
   if (slot === 'cdnPlan' && STACKS[stack.stackIndex]?.provider === 'vercel')
     return STACKS[stack.stackIndex]!.plan !== 'pro';
+  // Amplify の込みを超えたときの扱い（D-256）は有料のプランだけ（Basic は超えると必ず止まる）
+  if (slot === 'overage') return STACKS[stack.stackIndex]?.plan === 'basic';
   if (slot === 'dbBackup')
     return !dbBackupStatus(stack.stackIndex, choices, stack.framework).some(
       (s) => s.extendable,

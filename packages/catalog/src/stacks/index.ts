@@ -32,6 +32,12 @@ import {
   GCP_DEFAULT_CHOICES,
   GCP_STACK_DEFS,
 } from './gcp.ts';
+import {
+  AMPLIFY_GEN3_COMPONENTS,
+  AMPLIFY_GEN3_DEFAULT_CHOICES,
+  AMPLIFY_GEN3_STACK_DEFS,
+  composeAmplifyGen3,
+} from './amplify-gen3.ts';
 import { withBackups } from './backups.ts';
 import { CROSS_DB } from './cross-db.ts';
 import { withDomain } from './domain.ts';
@@ -69,7 +75,8 @@ export type Platform =
   | 'aws'
   | 'aws-opennext'
   | 'netlify'
-  | 'gcp';
+  | 'gcp'
+  | 'aws-amplify-gen3';
 /**
  * 部品の事業者（土台の事業者に加えて、部品だけを出す事業者。Neon は DB の部品だけ・D-77、Resend はメール送信の部品だけ・D-95、
  * Bunny は画像の配信と前段の CDN の部品だけ・D-98、Supabase は Vercel・Netlify・Cloudflare 以外の土台の DB の部品・D-114 段 2d）。
@@ -88,6 +95,7 @@ export type SlotId =
   | 'cdnPlan'
   | 'cdnInvalidation'
   | 'minInstances'
+  | 'overage'
   | 'dbBackup'
   | 'email'
   | 'analysis'
@@ -152,6 +160,8 @@ export const STACK_DEFS: readonly StackDef[] = [
   ...NETLIFY_STACK_DEFS,
   // Google Cloud（D-88）。構成は stacks/gcp.ts
   ...GCP_STACK_DEFS,
+  // Amplify Gen 3（D-256）。構成は stacks/amplify-gen3.ts
+  ...AMPLIFY_GEN3_STACK_DEFS,
 ];
 
 /**
@@ -215,6 +225,7 @@ export const SLOT_LABELS: Record<SlotId, string> = {
   cdnPlan: 'CDN の料金のプラン',
   cdnInvalidation: 'CDN の無効化のまとめ方',
   minInstances: '最小インスタンス数',
+  overage: '込みを超えたとき',
   dbBackup: 'DB のバックアップ',
   email: 'メール送信',
   analysis: '解析の置き場',
@@ -800,6 +811,11 @@ const BACKUP_NOTES: Record<Platform, { default: string; pitr: string }> = {
       'Firestore の PITR は無効です。Cloud SQL は自動バックアップ 7 つと PITR が既定で有効です（使った量に $0.104 / GiB 月）',
     pitr: 'Firestore の PITR を有効にします（7 日・DB の大きさに 約 $0.195 / GiB 月）',
   },
+  'aws-amplify-gen3': {
+    default:
+      'Amplify のバックエンドの DB は、有料のプランなら直近 1 日の任意の時点に戻せます（新しいバックエンドの既定。Basic は戻せません）。Aurora DSQL は任意の時点への復元の記載がありません',
+    pitr: '戻せる期間をプランの上限（Pro 7 日・Pro Plus 14 日）まで延ばします（追加の料金の記載はありません。Basic では選べません）',
+  },
   sakura: {
     default:
       'さくらの VPS にバックアップの機能はありません。自分で取らなければ、壊れたときに戻せるものがありません',
@@ -840,6 +856,7 @@ export const COMPONENTS: readonly ComponentOption[] = [
   ...OPENNEXT_COMPONENTS,
   ...NETLIFY_COMPONENTS,
   ...GCP_COMPONENTS,
+  ...AMPLIFY_GEN3_COMPONENTS,
   ...CROSS_COMPONENTS,
   ...BACKUP_COMPONENTS,
   ...EMAIL_COMPONENTS,
@@ -892,6 +909,11 @@ export const DEFAULT_CHOICES: Record<Platform, Choices> = {
   },
   gcp: {
     ...GCP_DEFAULT_CHOICES,
+    dbBackup: 'default',
+    email: 'default',
+  },
+  'aws-amplify-gen3': {
+    ...AMPLIFY_GEN3_DEFAULT_CHOICES,
     dbBackup: 'default',
     email: 'default',
   },
@@ -1717,6 +1739,18 @@ export function composeStackUncached(
             ? c.apiCache!
             : 'none',
         });
+      case 'aws-amplify-gen3':
+        return composeAmplifyGen3(
+          def.plan as 'basic' | 'pro' | 'pro-plus',
+          c,
+          standby,
+          {
+            framework: options.framework ?? 'nextjs',
+            ...(options.staticBuild !== undefined
+              ? { staticBuild: options.staticBuild }
+              : {}),
+          },
+        );
       case 'sakura':
         return composeSakura(
           def.plan as '2gb' | '4gb',
@@ -1741,9 +1775,13 @@ export function composeStackUncached(
     def.platform === 'aws' ||
     def.platform === 'aws-opennext' ||
     def.platform === 'netlify' ||
-    def.platform === 'gcp';
+    def.platform === 'gcp' ||
+    def.platform === 'aws-amplify-gen3';
   // 静的書き出し・Astro の形（名前・ビルドし直し）まで自分で組む事業者
-  const shapesAll = def.platform === 'netlify' || def.platform === 'gcp';
+  const shapesAll =
+    def.platform === 'netlify' ||
+    def.platform === 'gcp' ||
+    def.platform === 'aws-amplify-gen3';
   const shaped =
     spa && !direct
       ? asSpa(crossed, def.platform, {
@@ -1762,7 +1800,10 @@ export function composeStackUncached(
         : crossed;
   // 静的にビルドし直すページ（静的書き出し・S1 の記事。D-80・D-107）があればビルドのノードを足す（Netlify は composeNetlify の中）
   const rebuild =
-    nextExport || (options.staticBuild === true && def.platform !== 'netlify');
+    nextExport ||
+    (options.staticBuild === true &&
+      def.platform !== 'netlify' &&
+      def.platform !== 'aws-amplify-gen3');
   const shapedAstro =
     astro && !shapesAll
       ? asAstro(shaped, def.platform, options.pageCache ?? true)

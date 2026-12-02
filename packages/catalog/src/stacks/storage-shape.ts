@@ -30,6 +30,7 @@ const PLATFORMS: readonly Platform[] = [
   'aws-opennext',
   'netlify',
   'gcp',
+  'aws-amplify-gen3',
 ];
 
 /** 部品「保存の形」の選択肢（どの土台でも 2 つ）。 */

@@ -32,6 +32,9 @@ const src = (url: string): Source => ({ url, retrievedAt: R });
 const src2 = (url: string): Source => ({ url, retrievedAt: '2026-11-02' });
 /** Astro の記事をキャッシュする形の調査の取得日（D-103）。 */
 const src3 = (url: string): Source => ({ url, retrievedAt: '2026-11-03' });
+/** Amplify Gen 3 の調査と、移転した Amplify Hosting の文書の取得日（D-256）。 */
+const src4 = (url: string): Source => ({ url, retrievedAt: '2026-12-02' });
+const GEN3_DOC = 'https://docs.aws.amazon.com/amplify/latest/userguide';
 /** Astro の route caching（astro@7.0.0。Astro.cache.set・cache.invalidate・事業者ごとの provider。D-103）。 */
 const ASTRO_CACHING_DOC = 'https://docs.astro.build/en/guides/caching/';
 /** Next.js の静的書き出しの公式の文書（2026-08-09 更新・2026-11-02 取得。D-80）。 */
@@ -361,8 +364,8 @@ export const DEPLOY_TARGETS: readonly DeployTarget[] = [
     support: 'native',
     note: 'Amplify Hosting が Next.js 12〜15 の SSR・ISR・画像の最適化を扱います。On-demand revalidation・ストリーミング・Edge のミドルウェアは非対応です（16 の機能は使わない前提。prd/11 AX-03）',
     sources: [
-      src(
-        'https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.html',
+      src4(
+        'https://docs.aws.amazon.com/amplify/hosting/userguide/ssr-amplify-support.html',
       ),
     ],
   },
@@ -434,6 +437,59 @@ export const DEPLOY_TARGETS: readonly DeployTarget[] = [
       onDemand: true,
       reason: '投稿・編集のときにそのページのタグを消します',
     },
+  },
+  // Amplify Gen 3（D-256・prd/11 §27）
+  {
+    framework: 'nextjs',
+    platform: 'aws-amplify-gen3',
+    adapter: 'Amplify のアダプター（@aws-amplifygen3/adapter-nextjs）',
+    support: 'native',
+    note: 'Amplify Gen 3 が Next.js 15.5.15 以降（16.2 以降を推奨）の SSR・ISR・On-demand revalidation・ストリーミング・画像の最適化・ミドルウェアを扱います。Edge ランタイムのルートは非対応です',
+    sources: [
+      src4(`${GEN3_DOC}/ssr-amplify-support.html`),
+      src4(`${GEN3_DOC}/ssr-supported-features.html`),
+    ],
+  },
+  {
+    framework: 'astro',
+    platform: 'aws-amplify-gen3',
+    adapter: 'Amplify のアダプター（@aws-amplifygen3/adapter-astro）',
+    support: 'native',
+    note: 'ページは Amplify の関数が描きます。記事は Astro.cache.set で CDN にキャッシュし（Astro 7 以降）、投稿・編集のときに cache.invalidate でタグ・パスごと消します。画像は astro:assets の変換を Amplify が行います',
+    sources: [
+      src4(`${GEN3_DOC}/astro-support.html`),
+      src4(`${GEN3_DOC}/ssr-supported-features.html`),
+    ],
+    pageCache: {
+      label: 'Amplify の CDN（アダプターの cache provider）',
+      onDemand: true,
+      reason:
+        '投稿・編集のときに cache.invalidate でそのページのタグ・パスを消します',
+    },
+  },
+  {
+    framework: 'vite-spa',
+    platform: 'aws-amplify-gen3',
+    adapter: '静的 + Data API',
+    support: 'native',
+    note: 'dist を CDN から配り（spa_fallback でシェルを返す）、API はブラウザが Data API（PostgREST 互換）を直接呼びます。サーバーの処理が要るものだけ自分の Lambda をつなぎます',
+    sources: [
+      src4(`${GEN3_DOC}/server-side-rendering-amplify.html`),
+      src4(`${GEN3_DOC}/backend-data-api.html`),
+      src4(`${GEN3_DOC}/backend-lambda.html`),
+    ],
+  },
+  {
+    framework: 'nextjs-export',
+    platform: 'aws-amplify-gen3',
+    adapter: '静的 + Data API',
+    support: 'native',
+    note: 'out/ を CDN から配り（静的な出力にアダプターは要らない）、API はブラウザが Data API を直接呼びます。Amplify の画像の最適化はアダプターの機能なので使えません。記事の更新は Amplify のビルドでビルドし直し、CPU の込みを使います',
+    sources: [
+      src2(NEXT_EXPORT_DOC),
+      src4(`${GEN3_DOC}/server-side-rendering-amplify.html`),
+      src4(`${GEN3_DOC}/backend-data-api.html`),
+    ],
   },
   // Google Cloud（D-88・prd/11 §16。2026-11-02 に公式の文書で確かめた）
   {

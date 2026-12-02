@@ -557,6 +557,8 @@ export type LineView = {
   amount: number | null;
   currency: string;
   status: LineItem['status'];
+  /** 込みを超えた分の挙動（止まる・遅くなる・止まらない）。 */
+  overage?: LineItem['overage'];
   /** クレジット: 当てられる従量の金額と上限。 */
   credit?: { limit: number; eligible: number };
   note?: string;
@@ -833,6 +835,7 @@ function lineView(l: LineItem): LineView {
     amount: l.amount,
     currency: l.currency,
     status: l.status,
+    ...(l.overage !== undefined ? { overage: l.overage } : {}),
     ...(l.credit
       ? { credit: { limit: l.credit.limit, eligible: l.credit.eligible } }
       : {}),
@@ -1156,7 +1159,11 @@ export function runEstimate(input: EstimateInput): EstimateView {
   const thresholds = result.premises
     .filter((p) => p.kind === 'threshold')
     .sort((a, b) => (b.ratio ?? 0) - (a.ratio ?? 0));
-  const facts = result.premises.filter((p) => p.kind === 'fact');
+  // 同じ事実を複数のノードが挙げることがある（Lambda が 2 つある構成など）ので、1 つにまとめて出す
+  const facts = result.premises.filter(
+    (p, i, all) =>
+      p.kind === 'fact' && all.findIndex((q) => q.id === p.id) === i,
+  );
   const used = result.simulation.architecture.nodes.flatMap((n) =>
     n.billing
       ? [{ provider: n.billing.provider, planId: n.billing.planId }]
@@ -1348,7 +1355,10 @@ export function costCurves(
         name: stackName(index, input.framework, false, r.components),
         provider,
         variant: STACKS.filter(
-          (s) => vendorOf(s.provider) === vendorOf(provider) && s.index < index,
+          (s) =>
+            !s.hidden &&
+            vendorOf(s.provider) === vendorOf(provider) &&
+            s.index < index,
         ).length,
         current: id === input.stack,
         points,
@@ -1366,11 +1376,13 @@ export function curveStacks(rows: readonly ComparisonRow[]): string[] {
 }
 
 /**
- * 色を分ける単位の会社。AWS の 2 つの構成（Amplify・OpenNext）は同じ会社なので同じ色にし、形（variant）で分ける
- * （事業者が 7 つになり 6 色の枠を超えたため。D-88）。
+ * 色を分ける単位の会社。AWS の構成（Amplify Hosting・OpenNext・Amplify Gen 3）は同じ会社なので同じ色にし、形（variant）で分ける
+ * （事業者が 7 つになり 6 色の枠を超えたため。D-88）。形は隠していない構成だけで数える（4 つまで。D-256）。
  */
 const vendorOf = (provider: string): string =>
-  provider === 'aws-opennext' ? 'aws' : provider;
+  provider === 'aws-opennext' || provider === 'aws-amplify-gen3'
+    ? 'aws'
+    : provider;
 
 /** 曲線の色の枠（0 始まり）。会社ごとに STACKS に初めて出る順で固定する（表示の順位で塗り替えない）。 */
 export function curveColorSlot(provider: string): number {

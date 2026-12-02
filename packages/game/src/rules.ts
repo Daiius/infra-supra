@@ -140,6 +140,8 @@ export const EFFORT = {
     cdnInvalidation: 1,
     // Cloud Run の最小インスタンス数（D-88）。設定の 1 行を変えて再デプロイするだけなので 1（仮定）
     minInstances: 1,
+    // 込みを超えたとき（Amplify Gen 3 の overage。D-256）。コンソールの設定を切り替えるだけなので 1（仮定）
+    overage: 1,
     // DB のバックアップ（D-93）。マネージドの DB は設定を変えるだけなので 1（仮定）。VPS の自前のバックアップは selfBackup.setup
     dbBackup: 1,
     // メール送信の先を替える（D-95）。API のキー・SMTP の設定と、送る元のドメインの認証（DNS）を設定し直すので 1（仮定）

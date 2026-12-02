@@ -24,6 +24,12 @@ export const STACK_FLAVOR: Readonly<Record<string, string>> = {
     'Next.js を関数と CDN とストレージに自分で載せます。部品ごとの従量で安く組めますが、仕組みの面倒は自分で見ます',
   'aws-amplify':
     '大手のクラウドのマネージドなホスティング。基本料が無く使った分だけの支払いで、常に無料で使える量もあります',
+  'amplify-gen3-basic':
+    'ホスティングとデータベースとログインがまとめて無料で始まる、大手のクラウドの新しいサービス。請求が来ない代わりに、枠を使い切ると止まります',
+  'amplify-gen3-pro':
+    '月額ひとつにホスティング・データベース・ログインが入り、人数で増えません。配った量で請求が増えることもありません',
+  'amplify-gen3-pro-plus':
+    '同じ月額制の上のプラン。配信の枠が大きく広がり、データベースもより大きく動けます',
   'netlify-supabase-free':
     '静的なサイトの老舗のホスティングの無料プラン。毎月のクレジットの中なら請求は来ず、データベースも無料で始められます',
   'netlify-supabase-personal':
@@ -353,6 +359,36 @@ export const COMPONENT_FLAVOR: Readonly<Record<string, string>> = {
     'まとめて消すので、無効化の数が更新するページの数に比例しません。処理は自分で書きます',
   'aws-opennext:images:default':
     'Next.js の画像の部品がそのまま使え、変換は自分の関数で行います。使った分だけの支払いです',
+  // Amplify Gen 3（D-256）
+  'aws-amplify-gen3:isrCache:default':
+    'ページを各地に置いて返し、更新したらその分だけ取り直せます',
+  'aws-amplify-gen3:isrCache:none':
+    'いつも最新のページを出します。見られるたびにサーバーの枠を使います',
+  'aws-amplify-gen3:images:default':
+    '見る人に合わせた画像を自動で作ります。変換の回数では請求されず、サーバーの枠を使います',
+  'aws-amplify-gen3:images:none':
+    '投稿された画像をそのまま配ります。仕組みは単純ですが、重い画像もそのまま届きます',
+  'aws-amplify-gen3:images:resize':
+    '投稿のときに一度だけ縮めて置きます。変換の仕組みは要りませんが、端末ごとの作り分けはしません',
+  'aws-amplify-gen3:db:amplify':
+    '月額に込みの Postgres。使われないと眠り、枠の中なら追加の支払いはありません',
+  'aws-amplify-gen3:db:dsql':
+    '使った分だけ払う分散データベースを公式の連携でつなぎます。プランの枠と容量の上限を使いません',
+  'aws-amplify-gen3:api:same':
+    '同じ構成のまま動かすので、仕組みが少なく済みます',
+  'aws-amplify-gen3:apiCache:none':
+    '応答をためないので、いつも新しい中身を返します',
+  'aws-amplify-gen3:ogp:none':
+    'どのページも同じカードになります。作り込む手間はかかりません',
+  'aws-amplify-gen3:files:s3':
+    '同じクラウドの置き場です。プランの月額とは別に、置いた分だけ払います',
+  'aws-amplify-gen3:realtime:none': 'リアルタイムの機能は持ちません',
+  'aws-amplify-gen3:realtime:api-gateway-websocket':
+    '同じクラウドの部品で接続を保ち、メッセージと接続の分だけ払います。プランの月額とは別です',
+  'aws-amplify-gen3:overage:off':
+    '枠を使い切ったら止めて、請求は月額のまま。予算を超える心配がありません',
+  'aws-amplify-gen3:overage:on':
+    '枠を超えても動かし続け、超えた分を払います。止まる心配は減りますが、請求は読めなくなります',
   // DB のバックアップ（D-93）。どの事業者も同じ 2 択
   ...Object.fromEntries(
     [
@@ -363,6 +399,7 @@ export const COMPONENT_FLAVOR: Readonly<Record<string, string>> = {
       'aws-opennext',
       'netlify',
       'gcp',
+      'aws-amplify-gen3',
     ].flatMap((p) => [
       [
         `${p}:dbBackup:default`,
@@ -391,6 +428,8 @@ export const COMPONENT_FLAVOR: Readonly<Record<string, string>> = {
     '大手のクラウドの送信のサービスで、送った通数だけの支払い。月額はありません',
   'gcp:email:default':
     '大手のクラウドの送信のサービスで、送った通数だけの支払い。月額はありません',
+  'aws-amplify-gen3:email:default':
+    '大手のクラウドの送信のサービスで、送った通数だけの支払い。月額はありません',
   'sakura:email:default':
     '大手のクラウドの送信のサービスで、送った通数だけの支払い。月額はありません',
   'aws:email:ses':
@@ -411,6 +450,7 @@ export const COMPONENT_FLAVOR: Readonly<Record<string, string>> = {
       'aws-opennext',
       'netlify',
       'gcp',
+      'aws-amplify-gen3',
     ].flatMap((p) => [
       [
         `${p}:analysis:same`,
@@ -436,6 +476,7 @@ export const COMPONENT_FLAVOR: Readonly<Record<string, string>> = {
       'aws-opennext',
       'netlify',
       'gcp',
+      'aws-amplify-gen3',
     ].flatMap((p) => [
       [
         `${p}:storage:per-move`,

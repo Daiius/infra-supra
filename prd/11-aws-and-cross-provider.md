@@ -1633,3 +1633,79 @@ CDN Request CPU Duration（Vercel Pro）は §25.4 で「数えていない」�
 - Bunny の changelog は取得していない（料金ページの値は一致）。
 - Vercel・Supabase・Neon の changelog は一部だけ読んだ（Vercel は 11-18〜11-20 の項目・Supabase は末尾が未読・Neon は先頭の部分）。Resend の changelog は日付が取れなかった。
 - Google Cloud の転送（Premium Tier）・Cloud DNS・Cloud Logging の無料の分、Route 53 のホストゾーンの月額、Hyperdrive の接続の数の上限は今回取得していない。
+
+## 27. Amplify Gen 3（2026-12-02 取得・D-256）
+
+2026-11-30 の re:Invent で発表された新しい AWS Amplify（文書の呼び名は「AWS Amplify (Amplify Gen 3)」、CLI は `aws amplifygen3`）。
+ホスティング・PostgreSQL・認証（Better Auth）・Data API（PostgREST 互換）を **1 つの定額のプラン**にまとめたもので、従量の Amplify Hosting（§1〜§10）とは料金も制限も別。Amplify Hosting は続く（既存のアプリはそのまま動く）。
+
+⚠ **出典の URL が入れ替わった。** `docs.aws.amazon.com/amplify/latest/userguide/` と `aws.amazon.com/amplify/pricing/` の中身は Gen 3 になり、Amplify Hosting は `docs.aws.amazon.com/amplify/hosting/userguide/` と `aws.amazon.com/amplify/amplifyhosting/` に移った。
+Hosting の料金・制限（$0.15/GB・SSR $0.30 / 100 万・$0.20 / GB 時間・Next.js 12〜15・オンデマンド ISR とストリーミングは非対応・実行 15 分）は読み直して変わっていない。catalog の出典を新しい URL に直した（この文書の前の節の URL は当時のまま）。
+
+### 27.1 料金と込みの量
+
+| | Basic | Pro | Pro Plus | 超過の単価 |
+|---|---|---|---|---|
+| 月額（席の料金なし） | $0 | $20 | $45 | — |
+| CPU（SSR・画像・ビルド共通） | 5 vCPU 時間 | 100 | 150 | $0.12 |
+| メモリ（同上） | 400 GB 時間 | 1,000 | 1,500 | $0.0158 |
+| CDN のリクエスト | 100 万 | 100 万 | 1,000 万 | なし（請求されない） |
+| 転送 | 100 GB | 1 TB | 50 TB | なし（請求されない） |
+| バックエンドの計算 | 1 つ 100 BCU 時間 | 300 | 600 | $0.10 |
+| DB の保存 | 1 つ 1 GB 月 | 10 | 20 | $0.125 / GB 月 |
+| DB 1 つの大きさの上限 | 1 GiB | 10 GiB | 10 GiB | — |
+| DB の自動の拡大 | 1 BCU まで | 4 | 16 | — |
+| 任意の時点への復元 | 無し | 7 日 | 14 日 | 料金の記載なし |
+
+- 超過の課金は **既定でオフ**（込みを使い切ると止まる）。オンにすると払って続き、上限の額を決められる（月 $300 まで）。Basic にはない。
+- 超過の単価は Price List API（AWSAmplifyGen3・版 2026-12-01）の値。リージョンによらない。東京を含む 9 リージョン。
+- 月額の外: S3・Aurora DSQL などのつないだ資源・CloudWatch Logs（サーバーの処理のログは全件で止められない）・Route 53。
+
+### 27.2 特性（効くところ）
+
+- **Amplify Hosting にできなかったことができる**: オンデマンドの再検証・ストリーミング・Next.js 16・Astro の公式のアダプター（Astro 7 以降でキャッシュと取り直し）。
+- **リクエストの込みは Pro でも 100 万件**（Basic と同じ）。転送 1 TB より先にこちらに当たりやすい。
+- **止まり方が 4 つある**: ① 計算の込み → サーバーの処理とビルドが止まる（配信は続く）② BCU の込み → バックエンドが止まり、枠が戻っても**手で再開する** ③ DB が 10 GiB → **どのプランでも**止まる ④ 配信 → その月に 3 倍を超えるか、超えた月が 3 回続くと止まる。
+- SSR は 1 回 60 秒・メモリ 2 GB まで（Amplify Hosting は 15 分）。重い処理は別の Lambda。
+- バックエンドは 5 分で眠り、数秒で起きる（Basic は 7 日使わないと止まり、手で再開）。リアルタイムの購読は無い。
+- SPA はブラウザが Data API で DB を直接読み書きし、行の権限（RLS）で守る。API のサーバーが要らない。
+- VPC の中の DB につなぐ形は NAT が要るので扱わない。
+
+### 27.3 モデル（catalog・estimator・game）
+
+- 事業者 `aws-amplify-gen3`・構成 3 つ（`amplify-gen3-basic`・`-pro`・`-pro-plus`。添字は末尾 12〜14）。料金は `providers/amplify-gen3.ts`（AWS の料金データに足す）、構成は `stacks/amplify-gen3.ts`。
+- フレームワーク: Next.js・Astro（CDN → 関数 → DB・ISR）、Vite の SPA・静的書き出し（CDN + Data API。画像の投稿の署名だけ Lambda）。
+- 部品: DB（込みのバックエンド / Aurora DSQL。公式の連携）・画像（Amplify の最適化 / 縮める / しない。後の 2 つは S3 + CloudFront）・ISR・**込みを超えたとき（`overage`: 止める（既定）/ 払う。有料のプランだけ）**・DB のバックアップ・メール（SES）。
+- 画面: 構成を選ぶタブは AWS の中にまとめる。カードで先に製品（従量の組み方 / Amplify Gen 3）を選び、Gen 3 のときだけプラン（Basic・Pro・Pro Plus）の行が 3 つになる。従量の組み方の名前はフレームワークで替える（Next.js は「Amplify Hosting」、SPA・静的書き出しは「S3 + CloudFront」）。土台は別の事業者のまま（web の `tabOf`・`productLabel`。2026-12-02 のユーザーの指摘）。
+- estimator: プールの `stopBeyond`（込みの何倍でその月に止まるか・何か月続くと止まるか）。game: 込みを超えた月が続いた数を履歴から数え、3 か月目に止める（`sustained-stop.ts`）。それまでは月の報告で「CDN のリクエストが込みを超過（2 / 3 か月目）」と短く知らせ（込みの短い名前は料金データの `stopBeyond.label`）、上限の使用率の推移のグラフにも「● 超過 2 / 3 か月目」と ●●○ の枠を出して欄を開く（2026-12-02 のユーザーの指摘）。
+
+### 27.4 文書の食い違いと仮定
+
+| 事項 | 採った読み | ほかの読み |
+|---|---|---|
+| 配信の込みを超えたとき（Pro・Pro Plus） | 文書「Pricing and spend limits」: 3 倍、または 3 回続くと**止まる** | 料金ページ: 硬い上限ではなく、数か月続くと少し**遅くなる**ことがある（同じ日の取得で食い違う） |
+| Basic の DB の保存 | 1 つ 1 GiB で止まる | 文書はアカウントで 2 GB 月・料金ページは 1 つ 1 GB |
+| 起きている間の BCU | **0.5**（土台の Aurora の最小と同じ。仮定） | 既定の上限の 1 BCU（BCU 時間は 2 倍） |
+| 関数のメモリ・同時の処理 | 2 GB・1 件（高めの側。仮定） | 実際に使った量だけ |
+| ビルド | 2 vCPU と仮定して CPU だけ数える。静的なページのビルドし直しだけ | マシンの大きさの記載なし |
+| Data API への要求 | CDN のリクエストに数えない（別の口。転送は数える） | 数えるかの記載なし |
+| 最初の月の日割り | 数えない（満額） | 有料にした最初の月は日割り |
+
+### 27.5 効き方（記事コミュニティ・シード 1・何もしない）
+
+| | Next.js | SPA | Astro |
+|---|---|---|---|
+| Basic | 1 か月目から止まる（BCU・リクエスト） | 〃（BCU） | 〃 |
+| Pro・止める（既定） | 1 か月目から止まる（BCU 365 > 300） | 〃 | 〃 |
+| Pro・払う | 3 か月目に止まる（リクエスト 150 万が続く） | 8 か月目に止まる | 5 か月目に止まる |
+| Pro Plus | 完走・$956 | 完走・$906 | 完走・$956 |
+| （比べる）Vercel Pro + Supabase Pro | 完走・$1,299 | 完走・$1,088 | 完走・$1,800 |
+| （比べる）Amplify Hosting | 完走・$1,142 | 完走・$1,339 | 載せられない |
+
+- 見積モードの 30 万 PV・Next.js: Pro（払う）$28.83・Pro Plus $47.33（Amplify Hosting は $11.02。従量のほうが小さな規模では安い）。
+- 受託は SPA の Pro が完走（$1,705）。Next.js の Pro はリクエストで 5 か月目までに終わる。棋譜解析は DB が 10 GiB を超えるので、込みのバックエンドではどのプランでも止まる（DSQL に出す）。
+- 数字は BCU・リクエストの仮定しだいで動く。とくに Pro の成否は「配信の込みを超え続けると止まる」の読みで決まる。
+
+### 27.6 確かめられなかったこと
+
+稼働率の SLA・起きている間の BCU の下限・メモリの量り方と同時の処理・ビルドのマシン・Data API の要求が CDN のリクエストに入るか・定額のプランにかかる日本の消費税の扱い（AWS の他のサービスと同じとみなす）・Next.js の PPR / Cache Components と Astro の Server Islands が載るか（未確認の扱いで選ばせない）。
