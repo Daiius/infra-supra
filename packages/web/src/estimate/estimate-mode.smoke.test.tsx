@@ -75,6 +75,11 @@ const pickerRadio = (name: 'stack' | 'framework', value: string) => {
     `input[name="stack"][value="${provider}"]`,
   )!;
   if (!tab.checked) fireEvent.click(tab);
+  // 1 つのタブに製品が混ざる（AWS）ときは、先に製品を選ぶ
+  const product = document.querySelector<HTMLInputElement>(
+    `input[name="stack-product"][value="${STACKS.find((s) => s.id === value)!.provider}"]`,
+  );
+  if (product && !product.checked) fireEvent.click(product);
   return document.querySelector<HTMLInputElement>(
     `input[name="stack-plan"][value="${value}"]`,
   )!;

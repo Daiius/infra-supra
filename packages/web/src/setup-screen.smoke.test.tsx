@@ -86,14 +86,26 @@ describe('ゲームモードの画面', () => {
     expect(document.activeElement).toBe(radios[1]);
     fireEvent.keyDown(radios[1]!, { key: 'ArrowLeft' });
     expect(current().dataset.stack).toBe('cloudflare-vinext-free');
-    // AWS のタブは従量課金の Amplify Hosting と Amplify Gen 3 の 3 プラン
+    // AWS のタブは製品（従量課金の Amplify Hosting / Amplify Gen 3）を選び、Gen 3 のときだけプランが 3 つ
     fireEvent.click(radios[3]!);
-    expect(plans()).toHaveLength(4);
-    expect(
-      [...current().querySelectorAll('[data-plan-chips] label')].map(
-        (l) => l.textContent,
-      ),
-    ).toEqual(['従量課金', 'Gen 3 Basic', 'Gen 3 Pro', 'Gen 3 Pro Plus']);
+    const chipTexts = (sel: string) =>
+      [...current().querySelectorAll(`${sel} label`)].map((l) => l.textContent);
+    expect(chipTexts('[data-product-chips]')).toEqual([
+      'Amplify Hosting',
+      'Amplify Gen 3',
+    ]);
+    expect(plans()).toHaveLength(1);
+    fireEvent.click(
+      current().querySelector<HTMLInputElement>(
+        'input[name="stack-product"][value="aws-amplify-gen3"]',
+      )!,
+    );
+    expect(current().dataset.stack).toBe('amplify-gen3-basic');
+    expect(chipTexts('[data-plan-chips]')).toEqual([
+      'Basic',
+      'Pro',
+      'Pro Plus',
+    ]);
   });
 
   it('W-26 始める画面のインフラの構成: カードの中のプランのチップはカードの要素を作り直さず中身を替える（D-221）', async () => {

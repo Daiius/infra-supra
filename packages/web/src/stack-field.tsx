@@ -26,7 +26,7 @@ import {
   type Scenario,
   type SetupSlot,
 } from 'game';
-import type { Platform } from 'catalog';
+import { browserCallsApi, type Platform } from 'catalog';
 import { useCallback, useState, type ReactNode } from 'react';
 import {
   BRANDS,
@@ -459,18 +459,33 @@ const planLabel = (plan: string): string =>
           .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
           .join(' ');
 
-/** 1 つのタブに別の製品が混ざるとき、プランの名前に添える製品の名前。 */
-const PLAN_PRODUCT: Partial<Record<string, string>> = {
-  'aws-amplify-gen3': 'Gen 3',
-};
+/**
+ * 1 つのタブに別の製品が混ざるとき（AWS の従量の組み方と Amplify Gen 3）の製品の名前。従量の組み方はフレームワークで
+ * 中身が違う（Next.js は Amplify Hosting、SPA・静的書き出しは S3 + CloudFront。Astro は載せられない）。
+ */
+const productLabel = (provider: string, framework: FrameworkId): string =>
+  provider === 'aws-amplify-gen3'
+    ? 'Amplify Gen 3'
+    : provider === 'aws'
+      ? browserCallsApi(framework)
+        ? 'S3 + CloudFront'
+        : 'Amplify Hosting'
+      : providerTitle(provider);
 
 /** 事業者の名前（その事業者の最初のブランド）。 */
 const providerTitle = (provider: string): string =>
   BRANDS[PLATFORM_BRANDS[provider as keyof typeof PLATFORM_BRANDS][0]!].title;
 
+/** 枠つきの切り替えボタン（選んだものを塗る。選択肢だと分かるように枠で囲む。D-221）。 */
+const chipClass = (selected: boolean) =>
+  clsx(
+    'join-item btn gap-1 btn-sm btn-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-primary',
+    selected ? '' : 'btn-outline bg-base-100',
+  );
+
 /**
  * 構成のカードの中のプランのチップ（D-221。プランが 1 つの事業者も、何のプランかを出す）。ラジオの名前は構成の名前（「Cloudflare Paid」）、
- * 値は構成の id。
+ * 値は構成の id。1 つのタブに別の製品が混ざる（AWS）ときは、先に製品を選び、その製品のプランを次の行に出す。
  */
 function PlanChips({
   plans,
@@ -487,39 +502,55 @@ function PlanChips({
   framework: FrameworkId;
   onChange: (stackIndex: number) => void;
 }) {
-  const distinct =
-    new Set(plans.map((i) => STACKS[i]!.plan)).size === plans.length;
   // 土台（製品）ごとに分ける（並びは plans の順）
-  const groups = [...new Set(plans.map((i) => STACKS[i]!.provider))].map((p) =>
-    plans.filter((i) => STACKS[i]!.provider === p),
-  );
-  const label = (i: number) => {
-    const product = PLAN_PRODUCT[STACKS[i]!.provider];
-    const plan = planLabel(STACKS[i]!.plan);
-    return product ? `${product} ${plan}` : plan;
-  };
+  const products = [...new Set(plans.map((i) => STACKS[i]!.provider))];
+  const shownProduct = STACKS[shown]!.provider;
+  const own = plans.filter((i) => STACKS[i]!.provider === shownProduct);
+  const distinct = new Set(own.map((i) => STACKS[i]!.plan)).size === own.length;
   return (
     <div
-      role="radiogroup"
-      aria-label="プラン"
-      className="flex flex-wrap items-center gap-2 text-sm"
-      data-plan-chips
+      className="flex flex-col gap-2 text-sm"
       // カードを押して選ぶ動き（その事業者の最初のプラン）と重ねない
       onClick={(e) => e.stopPropagation()}
     >
-      <span className="font-semibold">プラン:</span>
-      {/* 枠つきの切り替えボタン（選んだプランを塗る。選択肢だと分かるように枠で囲む。D-221） */}
-      {/* 製品ごとの塊（Amplify Hosting と Gen 3 など）。狭い画面では塊の間で折り返す */}
-      {groups.map((g) => (
-        <div key={g[0]} className="join">
-          {g.map((i) => (
-            <label
-              key={i}
-              className={clsx(
-                'join-item btn gap-1 btn-sm btn-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-primary',
-                i === shown ? '' : 'btn-outline bg-base-100',
-              )}
-            >
+      {products.length > 1 && (
+        <div
+          role="radiogroup"
+          aria-label="製品"
+          className="flex flex-wrap items-center gap-2"
+          data-product-chips
+        >
+          <span className="font-semibold">製品:</span>
+          <div className="join">
+            {products.map((p) => (
+              <label key={p} className={chipClass(p === shownProduct)}>
+                <input
+                  type="radio"
+                  name="stack-product"
+                  value={p}
+                  className="sr-only"
+                  checked={p === shownProduct}
+                  // 製品を移るときはその製品の最初のプラン
+                  onChange={() =>
+                    onChange(plans.find((i) => STACKS[i]!.provider === p)!)
+                  }
+                />
+                {productLabel(p, framework)}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+      <div
+        role="radiogroup"
+        aria-label="プラン"
+        className="flex flex-wrap items-center gap-2"
+        data-plan-chips
+      >
+        <span className="font-semibold">プラン:</span>
+        <div className="join">
+          {own.map((i) => (
+            <label key={i} className={chipClass(i === shown)}>
               <input
                 type="radio"
                 name="stack-plan"
@@ -529,11 +560,13 @@ function PlanChips({
                 checked={i === value}
                 onChange={() => onChange(i)}
               />
-              {distinct ? label(i) : stackName(i, framework, false)}
+              {distinct
+                ? planLabel(STACKS[i]!.plan)
+                : stackName(i, framework, false)}
             </label>
           ))}
         </div>
-      ))}
+      </div>
     </div>
   );
 }
