@@ -15,3 +15,8 @@ minimumReleaseAgeExclude:
   - miniflare@5.20261102.0-beta
   - workerd@1.20261102.1
   - wrangler@4.156.2
+# 脆弱性のための上書き。GHSA-37g9-w4hg-h9qr（ws >= 8.0.0 < 8.23.0。Dependabot #9）:
+# miniflare（5.20261023.1-beta・5.20261102.0-beta）が ws 8.21.0、@cloudflare/vite-plugin 1.66.0 が 8.22.0 に固定している。
+# 計測の時点の版を固定したいので親は上げない。親が直った版に上げたら外す。
+overrides:
+  ws: 8.23.0
