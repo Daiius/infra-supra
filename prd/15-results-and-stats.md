@@ -249,7 +249,7 @@
 実ドメイン・接続先・パスワードはリポジトリに書かない（`<…>` は手元の値に置き換える）。画面とサーバーは**同じコミット**からデプロイする（D-135）。
 
 1. **DB を作る**（すでにある Postgres に、別の DATABASE とロールを作る。D-154）: `PSQL='<管理者で繋ぐ psql のコマンド>' sh packages/stats/scripts/create-db.sh --check` で今の状態を見てから、`--check` を外して流す（パスワードは尋ねられる。切り戻しはスクリプトの先頭）。
-2. **イメージを作る**（GHCR。D-172）: GitHub の Actions で「Stats image」（`.github/workflows/stats-image.yml`）を、デプロイしたい ref を選んで手で走らせる。`ghcr.io/daiius/infra-supra-stats:<コミットの SHA>` ができる（`latest` は main の最新と同じ中身のときだけ付く。§7.2）。D-228 から、main への push でも（`paths` に当たるとき）自動で作られる。初回は GitHub の Packages でパッケージの公開範囲を決める（公開のリポジトリのコードだけで秘密は入らないので public にしてよい。private のままなら VPS で `docker login ghcr.io`）。
+2. **イメージを作る**（GHCR。D-172）: GitHub の Actions で「Stats image」（`.github/workflows/stats-image.yml`）を、デプロイしたい ref を選んで手で走らせる。`ghcr.io/daiius/infra-supra-stats:<コミットの SHA>` ができる（`latest` は main の最新と同じ中身のときだけ付く。main を選ぶと、先頭ではなく `latest` が指すべき版を作り直す。§7.2）。D-228 から、main への push でも（`paths` に当たるとき）自動で作られる。初回は GitHub の Packages でパッケージの公開範囲を決める（公開のリポジトリのコードだけで秘密は入らないので public にしてよい。private のままなら VPS で `docker login ghcr.io`）。
 3. **VPS に置くファイル**（`packages/stats/deploy/` の例を写して埋める。リポジトリには入れない）: `compose.yml`（`compose.example.yml`。既存の Postgres の網と既存の Redis の網を external で指定。同じ網なら 1 つにする）・`server.env`（常駐のサーバーのロールと `REDIS_URL`。§5.5・D-174。VPS の既存の Redis を、ほかのアプリと DB 番号を分けて使う（例 `redis://<Redis のサービス名>:6379/3`）。無いと起動しない。トークンは個人の情報を含まないので、Redis の永続化はどちらでもよい）・`migrate.env`（管理ロールだけ。常駐のコンテナには管理ロールのパスワードを渡さない）・`deploy.sh`。env は `chmod 600`。
 4. **migration を流し、サーバーを入れ替える**: `sh deploy.sh <SHA> --check` で今の版とイメージの有無を見てから、`sh deploy.sh <SHA>`（pull → migration → `up -d` → `/api/version` の commit が SHA と一致するかまで確かめる）。サーバーは `127.0.0.1:4000` にだけ開け、前段の nginx から届かせる。
    - 🔒 **前段の nginx のアクセスログに IP を残さない**（§4）: `deploy/nginx.example.conf` のとおり、`$remote_addr`・`$http_x_forwarded_for` を含まない `log_format` にし、`X-Forwarded-For`・`X-Real-IP` もサーバーへ渡さない。error_log はどのレベルでも IP を付けるので、このサーバーの分は `/dev/null` に捨てる（server を決める前の TLS の失敗などは nginx 全体の error_log に出るので、その保存先と期間も見直す）。
@@ -286,6 +286,12 @@
     古い回の再実行でも `latest` は戻らず、待っていた回が取り消されても、生き残った回がより新しい main で同じ突き合わせをする。
     ビルドの job は並んで走ってよい（同じコミットの重複だけ直列）。main 以外の枝の回では、この job は走らない
   - `paths` の一覧は workflow の起動条件の 1 か所だけにあり、job「promote」は main の先頭のそれを読む
+- main を選んだ手動起動（workflow_dispatch）は、main の先頭ではなく T を checkout して作り、T の `<コミットの SHA>` のタグを付け直す（`GIT_COMMIT` も T。D-257）。
+  ベースイメージ（`node:24-slim`・distroless の `nodejs24`。どちらも浮動のタグ）だけを新しくして作り直すための起動で、Node.js のセキュリティリリースのときに
+  所有者のデプロイの仕組みが起動する。main の先頭を作っても job「promote」は T のタグを先に見るので、本番に届かない。
+  作り直すと T のタグのダイジェストが変わるので、job「promote」が `latest` を動かし、本番が入れ替わる（中身が同じでも `BUILD_TIME` が変わるので入れ替わる）。
+  T は job「promote」と同じ求め方（main の先頭の workflow の印の間の `paths`）。作ったコミットは実行の Summary に出る。
+  main 以外の枝の手動起動は今までどおり、その枝の先頭を作る。
 - 🔒 **順序を守るのは、マージする人とエージェント。** 仕組みの側に migration で止める関所は無い。
   - migration・環境変数の追加・手作業を伴う PR は、マージの前に所有者と段取りを決める。エージェントは勝手にマージしない。
   - migration は**古いサーバーでも動く形（足すだけ）**にし、**先に本番へ流してからマージする**。イメージに同梱の `migrate.js` で流すには、
