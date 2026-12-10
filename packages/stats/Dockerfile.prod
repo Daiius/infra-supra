@@ -13,7 +13,7 @@ FROM node:24-slim AS build
 
 WORKDIR /workspace
 
-RUN corepack enable && corepack prepare pnpm@11.24.0 --activate
+RUN corepack enable && corepack prepare pnpm@12.15.0 --activate
 
 # 依存の定義だけ先に写す（ソースの変更で install のキャッシュが壊れにくい）。lockfile と合わせるため全パッケージの package.json を写す
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
