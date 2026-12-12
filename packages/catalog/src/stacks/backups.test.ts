@@ -79,6 +79,7 @@ describe('DB のバックアップ（D-93）', () => {
     for (const [s, c] of [
       ['aws-amplify', {}],
       ['aws-amplify', { db: 'aurora' }],
+      ['aws-amplify', { db: 'dsql' }],
       ['gcp-cloud-run', {}],
       ['vercel-supabase-pro', {}],
       ['vercel-supabase-pro', { db: 'neon' }],
@@ -90,7 +91,6 @@ describe('DB のバックアップ（D-93）', () => {
       ).toBeGreaterThanOrEqual(PITR_REQUIRED_DAYS);
     // 付けられない DB
     for (const [s, c] of [
-      ['aws-amplify', { db: 'dsql' }],
       ['cloudflare-vinext-paid', { db: 'kv' }],
       ['vercel-supabase-hobby', {}],
       ['vercel-supabase-hobby', { db: 'neon' }],
@@ -112,6 +112,11 @@ describe('DB のバックアップ（D-93）', () => {
       w.storage.dbGB * 0.228,
       6,
     );
+    // Aurora DSQL は DB の大きさ + 7 日分の変更のログ（保存の無料枠は当たらない。D-258）
+    expect(run('aws-amplify', { db: 'dsql' }).nodes).toEqual([]);
+    expect(
+      run('aws-amplify', { db: 'dsql', dbBackup: 'pitr' }).usd,
+    ).toBeCloseTo((w.storage.dbGB + (changesGB * 7) / 30) * 0.12, 6);
     // RDS の既定の 7 日は、割り当て（20 GiB から）の中に収まる
     expect(run('aws-amplify', { db: 'rds' }).usd).toBe(0);
     // Cloud SQL は全体 1 つ + 7 日分の差分

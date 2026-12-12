@@ -798,13 +798,13 @@ const BACKUP_NOTES: Record<Platform, { default: string; pitr: string }> = {
   },
   aws: {
     default:
-      'DynamoDB の PITR は無効、Aurora は保持 1 日、RDS は保持 7 日です（DB の容量までは無料）',
-    pitr: 'DynamoDB の PITR を有効にし（テーブルの大きさに $0.228 / GB 月）、Aurora は保持 7 日・RDS は 35 日に延ばします（DB の大きさを超えた分に課金）',
+      'DynamoDB と Aurora DSQL の PITR は無効、Aurora は保持 1 日、RDS は保持 7 日です（DB の容量までは無料）',
+    pitr: 'DynamoDB の PITR（テーブルの大きさに $0.228 / GB 月）・Aurora DSQL の PITR（7 日・DB の大きさと変更のログに $0.12 / GB 月）を有効にし、Aurora は保持 7 日・RDS は 35 日に延ばします（DB の大きさを超えた分に課金）',
   },
   'aws-opennext': {
     default:
-      'DynamoDB の PITR は無効、Aurora は保持 1 日、RDS は保持 7 日です（DB の容量までは無料）',
-    pitr: 'DynamoDB の PITR を有効にし（テーブルの大きさに $0.228 / GB 月）、Aurora は保持 7 日・RDS は 35 日に延ばします（DB の大きさを超えた分に課金）',
+      'DynamoDB と Aurora DSQL の PITR は無効、Aurora は保持 1 日、RDS は保持 7 日です（DB の容量までは無料）',
+    pitr: 'DynamoDB の PITR（テーブルの大きさに $0.228 / GB 月）・Aurora DSQL の PITR（7 日・DB の大きさと変更のログに $0.12 / GB 月）を有効にし、Aurora は保持 7 日・RDS は 35 日に延ばします（DB の大きさを超えた分に課金）',
   },
   gcp: {
     default:
@@ -813,8 +813,8 @@ const BACKUP_NOTES: Record<Platform, { default: string; pitr: string }> = {
   },
   'aws-amplify-gen3': {
     default:
-      'Amplify のバックエンドの DB は、有料のプランなら直近 1 日の任意の時点に戻せます（新しいバックエンドの既定。Basic は戻せません）。Aurora DSQL は任意の時点への復元の記載がありません',
-    pitr: '戻せる期間をプランの上限（Pro 7 日・Pro Plus 14 日）まで延ばします（追加の料金の記載はありません。Basic では選べません）',
+      'Amplify のバックエンドの DB は、有料のプランなら直近 1 日の任意の時点に戻せます（新しいバックエンドの既定。Basic は戻せません）。Aurora DSQL の PITR は無効です',
+    pitr: 'Amplify のバックエンドの DB は、戻せる期間をプランの上限（Pro 7 日・Pro Plus 14 日）まで延ばします（追加の料金の記載はありません。Basic では選べません）。Aurora DSQL は PITR（7 日・$0.12 / GB 月）を有効にします',
   },
   sakura: {
     default:
