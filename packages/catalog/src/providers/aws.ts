@@ -1478,7 +1478,7 @@ export const aws: PriceBookInput = {
       sourceIds: ['rdsPrices', 'auroraPricing'],
       notes: [
         'I/O-Optimized を選んだのは、読み書きの I/O に課金されず、1 件あたりの I/O の数という確かめられない量に依らないためです（標準は I/O が $0.24 / 100 万）',
-        'ACU は負荷に応じて伸縮しますが、このモデルは最小の容量で動くとみなします（伸びた分は数えない）',
+        'ACU は負荷に応じて伸縮します。このモデルは DB の CPU に要る分だけ伸びるとみなします（1 ACU = 0.25 vCPU と仮定。メモリの不足で伸びる分は数えない）',
       ],
       facts: [
         {

@@ -1,6 +1,7 @@
 // さくらの VPS のホストのノード（D-13・D-24）。構成（index.ts の composeSakura）と、SPA の API を VPS に置く部品
 // （cross.ts。D-67）で共有する。index.ts とは型だけを共有する（cross.ts から値を読むので、循環させない）。
 import type { ArchitectureInput } from 'estimator';
+import { DB_CPU_MS_PER_QUERY } from './db-load.ts';
 
 type ArchNodeIn = ArchitectureInput['nodes'][number];
 
@@ -29,7 +30,7 @@ export function vpsNode(
       ...(storageOption ? { diskGB: storageOptionDiskGB } : {}),
       lineMbps: 100,
       residentMemoryGB: 1.35, // OS 0.3・MySQL 0.6・Node 0.4・nginx 0.05（仮定）
-      dbCpuMsPerQuery: 0.3,
+      dbCpuMsPerQuery: DB_CPU_MS_PER_QUERY,
       imageTransformCpuMs: 150,
       otherDiskGB: 10,
       // nginx の TLS・転送の 1 リクエストあたりの CPU（仮定。D-31）

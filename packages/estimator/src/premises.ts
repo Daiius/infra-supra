@@ -603,6 +603,30 @@ export function assessPremises(input: {
     }
   }
 
+  // 2c. 負荷で伸びる DB の容量（D-260）。下限を超えると止まらずに伸び、費用が増える
+  for (const node of sim.architecture.nodes) {
+    const c = node.config;
+    const peakUnits = sim.nodes[node.id]!.peakCapacityUnits;
+    if (c.kind !== 'managed-db' || !c.autoscale || peakUnits === undefined)
+      continue;
+    const { unitName, cpuMsPerQuery, vcpuPerUnit } = c.autoscale;
+    out.push(
+      threshold({
+        id: `db:capacity:${node.id}`,
+        text: `${shortLabel(node)} は、最も混む時間帯の DB の CPU が ${c.capacityUnits} ${unitName} に収まる間は増えず、超えると自動で伸びて ${unitName} の時間の費用が増えます`,
+        effect: 'cost',
+        nodeIds: [node.id],
+        ...(node.billing
+          ? { provider: node.billing.provider, planId: node.billing.planId }
+          : {}),
+        used: peakUnits,
+        limit: c.capacityUnits,
+        unit: 'count',
+        assumption: `問い合わせ 1 件の DB の CPU ${cpuMsPerQuery} ms・1 ${unitName} = ${vcpuPerUnit} vCPU（仮定）。メモリの不足で伸びる分は数えません`,
+      }),
+    );
+  }
+
   // 3. ホストの容量（値は構成の仮定）
   for (const node of sim.architecture.nodes) {
     const c = node.config;

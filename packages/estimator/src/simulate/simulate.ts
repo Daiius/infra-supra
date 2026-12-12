@@ -80,6 +80,8 @@ export type NodeUsage = {
   awakeShare?: number;
   /** 止まる DB に届いた件数のうち、止まっている DB に届いて再開を待つ割合（0〜1。D-90。止まらない DB では持たない）。 */
   resumeShare?: number;
+  /** 負荷で伸びる DB が最も混む時間帯の区間に要る容量（単位の数。下限を当てる前。伸びない DB では持たない。D-260）。 */
+  peakCapacityUnits?: number;
   /** コンテナのサービスの、1 件以上を処理しているインスタンスの数の月の平均（D-88。コンテナのサービスだけ）。 */
   activeInstanceShare?: number;
   /**
@@ -520,6 +522,7 @@ function consumeKind(
       return f;
     }
     case 'managed-db': {
+      hostAcc.queries += n * p.queries;
       hostAcc.requests += n; // 止まる DB の動いている時間の割合に使う
       u.busyMs += n * p.wallMs; // 関数が接続を持っている間（壁時計時間）
       add(
@@ -839,6 +842,27 @@ export function simulateResources(
     u.awakeShare = awake;
     u.resumeShare = resume;
     u.resources['instance-hours'] = HOURS_PER_MONTH * c.capacityUnits * awake;
+  }
+
+  // 負荷で伸びる DB（Aurora Serverless v2。D-260・prd/04 §3.5.2）: 区間ごとに DB の CPU に要る単位の数を出し、下限を超えた分を足す。
+  // 下限を超えるほど混む区間では DB は止まらないので、動いている割合（上）は下限の分にだけ掛ける
+  for (const n of architecture.nodes) {
+    const c = n.config;
+    if (c.kind !== 'managed-db' || !c.autoscale) continue;
+    const u = nodes[n.id]!;
+    const cpuSeconds =
+      (hostAcc.get(n.id)!.queries * c.autoscale.cpuMsPerQuery) / 1000;
+    let extra = 0;
+    let peakUnits = 0;
+    for (const b of workload.timeBuckets) {
+      if (b.hours <= 0) continue;
+      const units =
+        (cpuSeconds * b.share) / (b.hours * 3600) / c.autoscale.vcpuPerUnit;
+      extra += Math.max(0, units - c.capacityUnits) * b.hours;
+      peakUnits = Math.max(peakUnits, units);
+    }
+    add(u, 'instance-hours', extra);
+    u.peakCapacityUnits = peakUnits;
   }
 
   // コンテナのサービス（Cloud Run の型。D-88）: 月のアクティブなインスタンスの秒数と、最小インスタンスの待機・冷えた起動の割合。

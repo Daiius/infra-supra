@@ -5,6 +5,7 @@ import { CROSS_DB, crossDbPlaceholder } from './cross-db.ts';
 import type { ArchitectureInput, RequestClass } from 'estimator';
 import type { Choices, ComponentOption, StackDef } from './index.ts';
 import { bunnyCdnNode } from './bunny.ts';
+import { DB_CPU_MS_PER_QUERY } from './db-load.ts';
 
 type ArchNodeIn = ArchitectureInput['nodes'][number];
 
@@ -69,8 +70,19 @@ export function withLambdaCpu(arch: ArchitectureInput): ArchitectureInput {
   return changed ? { ...arch, nodes } : arch;
 }
 
-/** Aurora Serverless v2 の最小の容量（ACU。0.5 が 0 以外の最小。負荷で伸びる分は数えない仮定）。 */
+/** Aurora Serverless v2 の最小の容量（ACU。0.5 が 0 以外の最小）。負荷で伸びる分は AURORA_AUTOSCALE。 */
 export const AURORA_MIN_ACU = 0.5;
+/**
+ * 1 ACU の vCPU（仮定。公式は「約 2 GiB のメモリと、それに見合う CPU」とだけ書く）。公式が 16 ACU（32 GiB）と同じくらいとする
+ * db.r6g.xlarge が 4 vCPU なので 4 / 16 とした（D-260・prd/11 §11）。
+ */
+export const AURORA_VCPU_PER_ACU = 0.25;
+/** 負荷で伸びる容量の数え方（CPU だけ。メモリで伸びる分は、よく読むデータの割合が分からないので数えない）。 */
+const AURORA_AUTOSCALE = {
+  cpuMsPerQuery: DB_CPU_MS_PER_QUERY,
+  vcpuPerUnit: AURORA_VCPU_PER_ACU,
+  unitName: 'ACU',
+};
 /** 0 ACU まで縮めるときの、止まるまでの接続の無い時間（秒。公式の最短の値で既定の値。2026-11-02 に再確認）。 */
 export const AURORA_PAUSE_SECONDS = 300;
 /** Aurora DSQL の DB に届く 1 件あたりの DPU（仮定。料金ページの例 10 万 DPU ≈ 70 万トランザクションから）。 */
@@ -184,7 +196,7 @@ export const AWS_COMPONENTS: readonly ComponentOption[] = [
     slot: 'db',
     platform: 'aws',
     label: 'Aurora Serverless v2（最小 0.5 ACU）',
-    note: 'Aurora PostgreSQL の Serverless v2（I/O-Optimized。I/O に課金されない）です。ACU の時間で課金し、最小の 0.5 ACU の分は常にかかります（負荷で伸びた分はこのモデルでは数えない）',
+    note: 'Aurora PostgreSQL の Serverless v2（I/O-Optimized。I/O に課金されない）です。ACU の時間で課金し、最小の 0.5 ACU の分は常にかかります。混む時間帯に DB の CPU が足りなくなると自動で伸び、伸びた分も ACU の時間でかかります',
     premiseRefs: ['fact:aws:aurora-serverless-v2-io:io-optimized'],
   },
   {
@@ -316,6 +328,7 @@ export function dbNode(opt: string | undefined): ArchNodeIn {
       config: {
         kind: 'managed-db',
         capacityUnits: AURORA_MIN_ACU,
+        autoscale: AURORA_AUTOSCALE,
         ...(pause ? { pauseAfterIdleSeconds: AURORA_PAUSE_SECONDS } : {}),
       },
       facts: ['io-optimized', ...(pause ? ['auto-pause'] : [])],

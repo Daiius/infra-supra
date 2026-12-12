@@ -108,6 +108,23 @@ describe('AWS の構成（Next.js・Amplify Hosting）', () => {
     expect(awake).toBeLessThan(1);
   });
 
+  it('Aurora Serverless v2 は DB の CPU で伸びる（D-260）: 月 3,000 万 PV でも 0.5 ACU に収まり、3 億 PV で伸びる', () => {
+    const acu = (pv: number) => {
+      const r = run(pv, { db: 'aurora' });
+      return {
+        hours: r.simulation.nodes.aurora!.resources['instance-hours']!,
+        premise: r.premises.find((p) => p.id === 'db:capacity:aurora')!,
+      };
+    };
+    const small = acu(30_000_000);
+    expect(small.hours).toBeCloseTo(730 * 0.5, 9);
+    expect(small.premise).toMatchObject({ hit: false, effect: 'cost' });
+    expect(small.premise.ratio!).toBeGreaterThan(0.1);
+    const big = acu(300_000_000);
+    expect(big.hours).toBeGreaterThan(730 * 0.5);
+    expect(big.premise.hit).toBe(true);
+  });
+
   it('Aurora DSQL: DB に届く件数 × 0.14 DPU（仮定）で、月 10 万 DPU までは無料', () => {
     const small = run(30_000, { db: 'dsql' });
     const dpu = lines(small, 'aurora-dsql', 'dpu');
