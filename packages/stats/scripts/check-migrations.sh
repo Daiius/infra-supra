@@ -56,7 +56,9 @@ stage() { # <リポジトリの根> <置き場>
 }
 git worktree add --quiet --detach "$WORK/base" "$BASE"
 (cd "$WORK/base" && pnpm install --frozen-lockfile --filter stats... --reporter=silent)
-cp "$STATS/scripts/smoke.ts" "$WORK/base/$STATS/scripts/smoke.ts"
+# 元のサーバーには元の版の smoke.ts を使う（枝でテスト用の部品の形を変えても、誤って落ちない）。まだ無い版のときだけ写す
+[ -f "$WORK/base/$STATS/scripts/smoke.ts" ] ||
+  cp "$STATS/scripts/smoke.ts" "$WORK/base/$STATS/scripts/smoke.ts"
 stage "$WORK/base" "$WORK/stage-base"
 stage "$ROOT" "$WORK/stage-head"
 
