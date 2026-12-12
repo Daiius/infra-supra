@@ -40,7 +40,8 @@ describe('要件「直近 7 日の任意の時点に戻せる」（db-pitr）', 
     expect(requirementReachable(VERCEL_HOBBY, 'db-pitr')).toBe(true);
     expect(
       meetsRequirement(AWS, 'db-pitr', { db: 'dsql', dbBackup: 'pitr' }),
-    ).toBe(false);
+    ).toBe(true);
+    expect(meetsRequirement(AWS, 'db-pitr', { db: 'dsql' })).toBe(false);
   });
 
   it('カードには DB のバックアップの選択肢ごとに満たせるかを出す', () => {

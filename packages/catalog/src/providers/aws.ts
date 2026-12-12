@@ -400,6 +400,16 @@ export const aws: PriceBookInput = {
     dsqlCompat: src(
       'https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql-compatibility-unsupported-features.html',
     ),
+    // PITR（D-258）。版（publicationDate）: AuroraDSQL 2026-12-10
+    dsqlPitrPrices: { ...priceList('AuroraDSQL'), retrievedAt: '2026-12-12' },
+    dsqlPitr: {
+      url: 'https://aws.amazon.com/rds/aurora/dsql/pricing/',
+      retrievedAt: '2026-12-12',
+    },
+    dsqlPitrNews: {
+      url: 'https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-dsql-point-in-time-recovery/',
+      retrievedAt: '2026-12-12',
+    },
     // CloudWatch Logs（2026-11-02 取得。D-92）。版（publicationDate）: AmazonCloudWatch 2026-10-07
     cloudwatchPrices: { ...priceList('AmazonCloudWatch'), retrievedAt: LOGS_R },
     cloudwatchPricing: {
@@ -1381,7 +1391,7 @@ export const aws: PriceBookInput = {
       sourceIds: ['dsqlPrices', 'dsqlPricing', 'dsqlBackup'],
       notes: [
         'DPU は SQL の処理（ComputeDPU）と保存の読み書き（ReadDPU・WriteDPU）の量です。1 件あたりの DPU は公式に書かれていません',
-        'バックアップは AWS Backup の全体のバックアップ（$0.12 / GB 月）として文書にあり、任意の時点への復元（PITR）の記載は見当たりません（2026-11-02 確認。PITR の要件は満たさないとみて、バックアップの部品は作りません。D-93）',
+        'バックアップは AWS Backup の全体のバックアップ（$0.12 / GB 月）と、任意の時点への復元（PITR。2026-12-10 に追加。D-258）があります。復元の料金（$0.024 / GB）は毎月の費用に入れていません',
       ],
       facts: [
         {
@@ -1415,6 +1425,17 @@ export const aws: PriceBookInput = {
           allowancePool: 'dsql-free-storage',
           pricing: { model: 'flat', per: 1, unitPrice: 0.4 },
           sourceIds: ['dsqlPrices'],
+        },
+        {
+          // 無料枠（保存 1 GB 月）は PITR の保存に当たらない: "PITR storage and restore are not included in the Aurora DSQL free tier."
+          id: 'pitr',
+          label: 'PITR（Aurora DSQL: PITR storage）',
+          resource: 'backup-gb-month',
+          unit: 'gb-month',
+          premise:
+            'Aurora DSQL の PITR は既定で無効です。有効にすると、保持の期間（1〜35 日）の任意の時点に戻せます。クラスターの平均の大きさと、保持の期間の変更のログに $0.12 / GB 月で課金します（東京。無料枠の対象外）',
+          pricing: { model: 'flat', per: 1, unitPrice: 0.12 },
+          sourceIds: ['dsqlPitrPrices', 'dsqlPitr', 'dsqlPitrNews'],
         },
       ],
     },

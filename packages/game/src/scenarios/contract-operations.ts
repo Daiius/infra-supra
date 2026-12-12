@@ -327,8 +327,8 @@ const EVENTS: EventDef[] = [
     },
   },
   {
-    // DB のバックアップ（D-93）。D1 の Time Travel・RDS・Cloud SQL は既定で満たし、DynamoDB・Firestore・Aurora・Neon Launch・
-    // Supabase Pro は部品（保持を延ばす・PITR を付ける）で、VPS は自前で取れば満たす。KV・Aurora DSQL・Supabase Free・Neon Free は満たせない。
+    // DB のバックアップ（D-93）。D1 の Time Travel・RDS・Cloud SQL は既定で満たし、DynamoDB・Firestore・Aurora・Aurora DSQL・Neon Launch・
+    // Supabase Pro は部品（保持を延ばす・PITR を付ける）で、VPS は自前で取れば満たす。KV・Supabase Free・Neon Free は満たせない。
     // 起きる確率（窓の中で 1 / 2）と上乗せの $20 / 月はゲーム上の仮定（相場ではない）。窓の出来事なので、他の出来事の月は変わらない
     id: 'c-p-backup',
     kind: 'proposal',

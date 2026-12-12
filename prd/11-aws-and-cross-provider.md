@@ -1140,7 +1140,7 @@ AWS・Google Cloud では他の費用に比べて 1% 前後だが、**Workers Pa
 | RDS for PostgreSQL | 自動バックアップ。保持はコンソールの既定 7 日（API・CLI は 1 日。0〜35 日）。保持の間の任意の時点に戻せる。最初は全体・以降は差分 | 35 日まで | リージョンの割り当てた容量の合計まで無料、超えた分 $0.095 / GB 月 | [自動バックアップ](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html)・[保持](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html)・Price List API（AmazonRDS 2026-10-29） |
 | Aurora（Serverless v2 も） | 常に有効・保持の既定 1 日（1〜35 日）。保持 1 日は課金なし | 7 日など | クラスターの大きさまで無料、超えた分 $0.023 / GB 月 | [バックアップの保存](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-storage-backup.html)・[バックアップ](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Backups.html)・Price List API |
 | DynamoDB | PITR は既定で無効 | 有効にすると 1〜35 日（既定 35 日） | テーブルの大きさに $0.228 / GB 月（期間によらない） | [PITR](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery_Howitworks.html)・Price List API（AmazonDynamoDB 2026-09-11） |
-| Aurora DSQL | AWS Backup の全体のバックアップだけ（$0.12 / GB 月）。PITR の記載は見当たらない | — | — | [バックアップ](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/backup-aurora-dsql.html) |
+| Aurora DSQL | PITR は既定で無効（2026-12-10 に追加。2026-12-12 取得・D-258。それまでは AWS Backup の全体のバックアップだけ） | 有効にすると 1〜35 日 | クラスターの平均の大きさ + 保持の期間の変更のログに $0.12 / GB 月（無料枠の対象外）。復元は $0.024 / GB | [発表](https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-dsql-point-in-time-recovery/)・[料金](https://aws.amazon.com/rds/aurora/dsql/pricing/)・Price List API（AuroraDSQL 2026-12-10） |
 | Supabase | Pro は日次のバックアップ 7 日分（込み）。Free はバックアップなし | PITR（7 日）のアドオン。Small 以上の compute が前提。付けると日次のバックアップは取らない | 1 時間 $0.137（月 約 $100）。Small は 1 時間 $0.0206（Micro $0.01344） | [バックアップ](https://supabase.com/docs/guides/platform/backups)・[PITR](https://supabase.com/docs/guides/platform/manage-your-usage/point-in-time-recovery)・[compute](https://supabase.com/docs/guides/platform/compute-and-disk) |
 | Neon | 履歴の窓: Free 6 時間（延ばせない・課金なし）、Launch 既定 1 日 | Launch は最長 7 日（Scale 30 日） | 窓の間の変更の履歴に $0.20 / GB 月 | [restore window](https://neon.com/docs/introduction/restore-window)・[プラン](https://neon.com/docs/introduction/plans) |
 | Cloud SQL | 自動バックアップ 7 つ（1〜365）。最初の 1 つ以外は差分。Enterprise はコンソールで作ると PITR も既定で有効（ログ 7 日） | — | 使った量に $0.000142466 / GiB 時（月 約 $0.104） | [料金](https://cloud.google.com/sql/pricing)・[バックアップ](https://cloud.google.com/sql/docs/postgres/backup-recovery/backups)・[PITR](https://cloud.google.com/sql/docs/postgres/backup-recovery/configure-pitr) |
@@ -1155,7 +1155,7 @@ AWS・Google Cloud では他の費用に比べて 1% 前後だが、**Workers Pa
 - estimator に経路を持たないノードの種類 `db-backup` と資源 `backup-gb-month`（無料の分を除いた残す量）・`backup-hours`（時間で課金するアドオン）を足した（prd/04 §3.9）。
 - catalog の `stacks/backups.ts`（`withBackups`）が、組み終えた構成の経路に載っている DB ごとに、選んだバックアップの費用のノードを足す（課金先は DB と同じプラン。VPS だけさくらのオブジェクトストレージ）。
   戻せる日数と説明は `backupStatus` が返す（要件の判定・カードの説明）。
-- 部品「DB のバックアップ」（スロット `dbBackup`）はどの事業者も `default`・`pitr` の 2 択。今の DB で選んでも変わらない（D1・KV・DSQL・Cloud SQL・Supabase Free・Neon Free）ときはスロットを出さない（ゲームの部品の欄・始める画面・見積モードで同じ判定 `slotIneffective`。URL に残った値は無視して既定にする。D-94）。
+- 部品「DB のバックアップ」（スロット `dbBackup`）はどの事業者も `default`・`pitr` の 2 択。今の DB で選んでも変わらない（D1・KV・Cloud SQL・Supabase Free・Neon Free）ときはスロットを出さない（ゲームの部品の欄・始める画面・見積モードで同じ判定 `slotIneffective`。URL に残った値は無視して既定にする。D-94）。
 
 | DB | 既定（default） | 延ばす・付ける（pitr） |
 |---|---|---|
@@ -1163,6 +1163,7 @@ AWS・Google Cloud では他の費用に比べて 1% 前後だが、**Workers Pa
 | RDS | 7 日・割り当て（20 GiB から）の中は無料 | 35 日 |
 | Aurora | 1 日・費用なし | 7 日・クラスターの大きさを超えた分 |
 | DynamoDB・Firestore | 戻せない | PITR（DB の大きさに課金） |
+| Aurora DSQL（D-258） | 戻せない | PITR 7 日（DB の大きさ + 7 日分の変更のログに課金） |
 | Cloud SQL | 7 日・全体 1 つ + 7 日分の差分に課金（前は数えていなかった） | （出さない） |
 | Supabase Pro | 戻せない（日次 7 日分） | PITR 7 日（1 時間 $0.137 + Small との差額 $0.00716。計 月 約 $105） |
 | Neon Launch | 1 日・変更の履歴に課金（前は数えていなかった） | 7 日 |

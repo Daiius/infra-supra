@@ -129,7 +129,19 @@ const PROFILES: Record<string, Profile> = {
   'aws:aurora-dsql': {
     default: {
       pitrDays: 0,
-      text: 'Aurora DSQL は AWS Backup の全体のバックアップだけで、任意の時点への復元の記載がありません',
+      text: 'Aurora DSQL の PITR は既定で無効です（任意の時点には戻せない）',
+    },
+    // 保持は 1〜35 日から選べる。変更のログの量で費用が増えるので、要件を満たす 7 日にする（D-258）
+    pitr: {
+      pitrDays: 7,
+      spec: {
+        retentionDays: 7,
+        fullCopies: 1,
+        changes: true,
+        meter: 'pitr',
+        label: 'Aurora DSQL の PITR（保持 7 日）',
+      },
+      text: 'PITR を有効にします（保持 7 日）。DB の大きさと 7 日分の変更のログに $0.12 / GB 月かかります',
     },
   },
   // Amplify Gen 3 のバックエンド（D-256）。新しいバックエンドの既定は 1 日、プランの上限まで延ばせる（追加の料金の記載なし）
