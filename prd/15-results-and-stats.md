@@ -227,7 +227,7 @@
 - `visitId` はページを開くたびの乱数で、端末に残さない。`playId` は今ある nonce（§4）で、`results.play_id` の前半と同じなので、終わり方とつなげる。
 - **離脱と「終わった」は送らない。** 離脱は最後に届いた出来事で分かり、終わりは `results` にある。時刻はサーバーの受信時刻だけを使う。
 - 表 `events`（1 件 1 行。`visit_id`・`seq` の組で一意）。種類ごとの欄は `props`（jsonb）。数え方は [`events-funnel.sql`](../packages/stats/sql/events-funnel.sql)。
-- **保存は 90 日。** 過ぎた行は `purge-events.js` が消す。1 日 1 回、管理ロールで流す（compose の `migrate` を使い、`docker compose -f compose.yml --profile migrate run --rm migrate /app/purge-events.js`）。常駐のサーバーのロールには消す権限を持たせない。**送信を始める前に、この定期の実行を動かしておく**（動いていないとポリシーの 90 日が嘘になる）。
+- **保存は 90 日。** 過ぎた行は `purge-events.js` が消す。1 日 1 回、管理ロールで流す（デプロイの仕組みの側の定期実行。30 日を過ぎた DB のバックアップも一緒に消す。追従を使わない環境では compose の `migrate` で `/app/purge-events.js` を流す）。常駐のサーバーのロールには消す権限を持たせない。**送信を始める前に、この定期の実行を動かしておく**（動いていないとポリシーの 90 日が嘘になる）。
 
 細工された送信への備え（認証の無い口なので、値は偽れる前提）:
 
