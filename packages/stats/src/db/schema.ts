@@ -13,8 +13,11 @@ import {
   snakeCase,
   text,
   timestamp,
+  unique,
+  uuid,
 } from 'drizzle-orm/pg-core';
 import type { SaveData } from 'game';
+import { EVENT_TYPES, type EventType } from '../events.ts';
 import { RESULT_FLAGS, type ResultFlag } from '../repo.ts';
 
 const table = snakeCase.table;
@@ -92,3 +95,33 @@ export const results = table(
 );
 
 export type ResultRow = typeof results.$inferInsert;
+
+/** 利用の記録（D-262・prd/15 §5.7）。出来事 1 件 1 行。90 日で消す（purge-events.ts）。🔒 IP・端末の情報の列は持たない。 */
+export const events = table(
+  'events',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    /** 受け付けた日時（端末の時計は使わない）。 */
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** ページを開くたびの乱数。 */
+    visitId: uuid().notNull(),
+    seq: smallint().notNull(),
+    /** プレイごとの乱数（results.play_id の前半と同じ）。プレイに属さない出来事は null。 */
+    playId: uuid(),
+    type: text().$type<EventType>().notNull(),
+    month: smallint(),
+    /** 画面の版（コミット）。 */
+    app: text().notNull(),
+    /** 種類ごとの残りの欄。 */
+    props: jsonb().$type<Record<string, string>>().notNull().default({}),
+  },
+  (t) => [
+    unique('events_visit_seq_key').on(t.visitId, t.seq),
+    check(
+      'events_type_check',
+      sql`${t.type} in (${sql.raw(EVENT_TYPES.map((x) => `'${x}'`).join(', '))})`,
+    ),
+    // 古い行を消す・期間で数える
+    index('events_created_at_idx').on(t.createdAt),
+  ],
+);

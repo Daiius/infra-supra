@@ -48,6 +48,8 @@ COPY --from=build /workspace/packages/stats/dist/server.js ./server.js
 # migration の適用（使い捨てのコンテナで明示的に流す。起動のときに自動では当てない）。
 #   docker run --rm --env-file <管理ロールの env> infra-supra-stats /app/migrate.js
 COPY --from=build /workspace/packages/stats/dist/migrate.js ./migrate.js
+# 古い利用の記録を消す（1 日 1 回。prd/15 §5.7）。流し方は migrate.js と同じで、管理ロールを使う
+COPY --from=build /workspace/packages/stats/dist/purge-events.js ./purge-events.js
 # 生成した SQL（migrator が実行のときに fs で読むのでバンドルに入らない）
 COPY --from=build /workspace/packages/stats/drizzle ./drizzle
 

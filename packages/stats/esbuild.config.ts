@@ -1,4 +1,4 @@
-// 本番のバンドル（seseraki の packages/server/esbuild.config.ts に倣う）。dist/server.js と dist/migrate.js を作る。
+// 本番のバンドル（seseraki の packages/server/esbuild.config.ts に倣う）。dist/server.js・dist/migrate.js・dist/purge-events.js を作る。
 // game・catalog・estimator はワークスペースの TypeScript のままバンドルに入る。
 import { spawnSync } from 'node:child_process';
 import { build } from 'esbuild';
@@ -6,6 +6,7 @@ import { build } from 'esbuild';
 const entryPoints = {
   server: './src/index.ts',
   migrate: './migrate.ts',
+  'purge-events': './src/purge-events.ts',
 };
 
 await build({

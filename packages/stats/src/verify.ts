@@ -19,7 +19,7 @@ import { z } from 'zod';
 import type { ResultRecord } from './repo.ts';
 
 /** 1 か月に選べる行動の数・月の数の上限（形の検査。中身は再生で確かめる）。どのシナリオも 12 か月で、行動は数個。 */
-const MAX_TURNS = 24;
+export const MAX_TURNS = 24;
 const MAX_ACTIONS_PER_TURN = 64;
 
 const END_REASONS = [
