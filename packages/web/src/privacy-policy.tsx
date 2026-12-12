@@ -1,12 +1,12 @@
 // プライバシーポリシーの画面（D-134・D-153・prd/15 §4・ST-09）。設定のダイアログと、画面の下のリンクから開く。
-// 文は送る中身（stats-client.ts の submissionOf と packages/stats の表）と合わせる。中身を変えたら最終更新日も直す。
+// 文は送る中身（stats-client.ts の submissionOf・packages/stats の events.ts と表）と合わせる。中身を変えたら最終更新日も直す。
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { statsEnabled } from './stats-client.ts';
 
-export const PRIVACY_UPDATED = '2026-11-09';
+export const PRIVACY_UPDATED = '2026-12-12';
 
-/** 送る情報（prd/15 §4 の表と同じ並び）。 */
+/** 終わったプレイで送る情報（prd/15 §4 の表と同じ並び）。 */
 export const SENT_ITEMS = [
   'シナリオ',
   '乱数のシードと始めた日',
@@ -17,6 +17,17 @@ export const SENT_ITEMS = [
   '開始のときに受け取る使い捨ての番号（新しいプレイを始めるときに集計のサーバーから受け取り、終わったときに一緒に送ります。短い時間に大量に送られた結果を分布から外すためのもので、個人を識別しません）',
   '終わり方（完走か途中終了か・その理由と月）',
   '「この月に戻る」を使ったかどうか',
+];
+
+/** 利用状況として送る情報（prd/15 §5.7 の表と同じ並び。D-265）。 */
+export const USAGE_ITEMS = [
+  '始める画面を開いたこと',
+  '始められるところまで選び終えたことと、そのときのシナリオ・構成・フレームワーク',
+  '運営を始めたことと、そのときのシナリオ・構成・フレームワーク',
+  '月を進めたことと、何か月目か',
+  '画面でエラーが起きたことと、エラーの種類・プログラムの中の場所（エラーの文面は送りません）',
+  '上のどれにも付けるもの: ページを開くたびに作り直すランダムな id（ブラウザには残しません）・その中で何番目か・画面の版',
+  '運営を始めた後に付けるもの: プレイごとのランダムな id（終わったプレイの結果と同じもので、どのプレイがどこまで進んだかを数えるためのものです）',
 ];
 
 /** 送らない・保存しない情報。 */
@@ -65,7 +76,7 @@ export function PrivacyPolicyDialog({ onClose }: { onClose: () => void }) {
           data-modal-scroll
         >
           <p>
-            このアプリ（infra-supra）がゲームのプレイを終えたときに送る情報と、その扱いを説明します。
+            このアプリ（infra-supra）が送る情報と、その扱いを説明します。送り先は、このアプリの運営者のサーバーだけです。
           </p>
           {!enabled && (
             <p
@@ -76,11 +87,11 @@ export function PrivacyPolicyDialog({ onClose }: { onClose: () => void }) {
             </p>
           )}
           <section className="space-y-1">
-            <h3 className="font-bold">送る情報</h3>
+            <h3 className="font-bold">送る情報 1: 終わったプレイの結果</h3>
             <p>
               ゲームのプレイが終わったとき（12
               か月の完走と途中終了の両方）に、次の情報を 1 プレイにつき 1
-              回、自動で匿名のまま送ります。送るのを止める設定はありません。
+              回、自動で匿名のまま送ります。この結果の送信を止める設定はありません。
             </p>
             <ul className="list-disc pl-5" data-privacy-sent>
               {SENT_ITEMS.map((x) => (
@@ -89,9 +100,23 @@ export function PrivacyPolicyDialog({ onClose }: { onClose: () => void }) {
             </ul>
           </section>
           <section className="space-y-1">
+            <h3 className="font-bold">送る情報 2: 利用状況</h3>
+            <p>
+              どこまで遊ばれたかを知るために、次のことが起きたときに自動で匿名のまま送ります。設定の「利用状況を送る」をオフにすると、このブラウザからは送りません。
+            </p>
+            <ul className="list-disc pl-5" data-privacy-usage>
+              {USAGE_ITEMS.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </section>
+          <section className="space-y-1">
             <h3 className="font-bold">使い道</h3>
             <p>
-              利用の分析のために使います。遊んだ人の結果の分布を作って振り返りの画面に出すことと、ゲームのバランスを見直すことです。
+              利用状況は、途中でやめた人が多い所やエラーの起きる所を見つけて直すために使います。
+            </p>
+            <p>
+              終わったプレイの結果は、利用の分析のために使います。遊んだ人の結果の分布を作って振り返りの画面に出すことと、ゲームのバランスを見直すことです。
               送られたアクションは同じゲームの計算で再生し直し、値が合わない送信は保存しません。短い時間に大量に送られたと見える結果は、保存しても分布には入れません。
             </p>
           </section>
@@ -111,7 +136,7 @@ export function PrivacyPolicyDialog({ onClose }: { onClose: () => void }) {
           <section className="space-y-1">
             <h3 className="font-bold">保存の期間</h3>
             <p>
-              集計の元として、期限を決めずに保存します。匿名で誰のプレイかが分からないため、特定のプレイを選んで消すことはできません。
+              終わったプレイの結果も利用状況も、分析の元として期限を決めずに保存します。どちらも匿名で誰のものかが分からないため、特定の人やプレイの分を選んで消すことはできません。
             </p>
           </section>
           <section className="space-y-1">

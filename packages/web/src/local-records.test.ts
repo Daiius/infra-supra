@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearAppKeys,
   clearLocalRecords,
@@ -7,7 +7,9 @@ import {
   HOWTO_VERSION,
   loadHowtoSeen,
   parseHowtoSeen,
+  setUsageAllowed,
   storeHowtoSeen,
+  usageAllowed,
 } from './local-records.ts';
 
 beforeEach(() => {
@@ -61,5 +63,38 @@ describe('ローカルの記録の消去（D-147）', () => {
     clearLocalRecords();
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(1);
+  });
+});
+
+describe('利用状況を送るかの選択（D-265）', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('既定は送る。送らないにすると、ローカルの記録を消しても残る', () => {
+    expect(usageAllowed()).toBe(true);
+    setUsageAllowed(false);
+    clearLocalRecords();
+    expect(usageAllowed()).toBe(false);
+    setUsageAllowed(true);
+    expect(usageAllowed()).toBe(true);
+  });
+
+  it('書けない環境でも、開いている間は効く', () => {
+    const set = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new Error('quota');
+      });
+    setUsageAllowed(false);
+    expect(usageAllowed()).toBe(false);
+    set.mockRestore();
+    setUsageAllowed(true);
+    expect(usageAllowed()).toBe(true);
+  });
+
+  it('選択を読めない環境では送らない', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    expect(usageAllowed()).toBe(false);
   });
 });
