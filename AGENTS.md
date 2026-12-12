@@ -98,6 +98,7 @@ pnpm dev:remote   # web を .env.remote の設定で起動（Cloudflare Tunnel �
 pnpm play         # ゲームのスパイク（spikes/game-2026-10-31。今の packages/game より前の形）をターミナルで遊ぶ
 pnpm hooks:install # clone 後に一度だけ（下の「git hooks」）
 pnpm --filter stats db:generate # 集計の表（packages/stats/src/db/schema.ts）を変えたら migration を生成する（DB には繋がない）
+bash packages/stats/scripts/check-migrations.sh origin/main # migration を使い捨ての Postgres で確かめる（前提の環境変数はファイルの先頭。CI の migrations の job と同じ。D-263・prd/15 §7.3）
 ```
 
 ### テストの並列の数（環境ごと・リポジトリには書かない）

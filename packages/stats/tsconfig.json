@@ -8,6 +8,8 @@
   "include": [
     "src",
     "migrate.ts",
+    "migrate-check.ts",
+    "scripts",
     "drizzle.config.ts",
     "esbuild.config.ts",
     "vitest.config.ts"

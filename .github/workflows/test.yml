@@ -47,3 +47,49 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:sweep
+
+  # migration を使い捨ての Postgres に流し、元の版と今の版のサーバーが両方動くかを確かめる（D-263・prd/15 §7.3）。
+  # Postgres・Redis の版は本番と同じにする。
+  migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          # 使い捨てで、ランナーの中からしか届かないので、パスワードなしで繋ぐ
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:8.4-alpine
+        ports: ['127.0.0.1:6379:6379']
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      REDIS_URL: redis://127.0.0.1:6379/0
+    steps:
+      # 上の test の job と同じ固定。元の版を取り出すので履歴を全部取る
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # 比べる元: main への push なら 1 つ前、ほかは main との分かれ目
+      - name: Check migrations against a throwaway Postgres
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" ]; then
+            base=$(git rev-parse HEAD^1)
+          else
+            base=$(git merge-base HEAD "origin/$DEFAULT_BRANCH")
+          fi
+          bash packages/stats/scripts/check-migrations.sh "$base"
