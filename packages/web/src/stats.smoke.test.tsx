@@ -10,7 +10,7 @@ import {
 } from '@testing-library/react';
 import { newSave, replaySave, withTurn, type SaveData } from 'game';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NOT_SENT_ITEMS, SENT_ITEMS } from './privacy-policy.tsx';
+import { NOT_SENT_ITEMS, SENT_ITEMS, USAGE_ITEMS } from './privacy-policy.tsx';
 import {
   PLAY_NONCE_KEY,
   PLAY_TOKEN_KEY,
@@ -20,6 +20,7 @@ import { playId } from './results-history.ts';
 import {
   advance,
   closeEventsDialog,
+  closeHowtoIfOpen,
   nextMonth,
   readEventPages,
   renderApp,
@@ -331,6 +332,8 @@ describe('集計への送信とプライバシーポリシー', () => {
     expectFixedChrome(d);
     const sent = d.querySelector('[data-privacy-sent]')!.textContent!;
     for (const x of SENT_ITEMS) expect(sent).toContain(x);
+    const usage = d.querySelector('[data-privacy-usage]')!.textContent!;
+    for (const x of USAGE_ITEMS) expect(usage).toContain(x);
     const notSent = d.querySelector('[data-privacy-not-sent]')!.textContent!;
     for (const x of NOT_SENT_ITEMS) expect(notSent).toContain(x);
     expect(notSent).toContain('IP アドレス');
@@ -355,5 +358,29 @@ describe('集計への送信とプライバシーポリシー', () => {
     expect(
       screen.getByRole('dialog', { name: 'プライバシーポリシー' }),
     ).toBeDefined();
+  });
+
+  it('W-96b 設定の「利用状況を送る」をオフにでき、ローカルの記録を消しても残る（D-265）', async () => {
+    const toggle = () => {
+      fireEvent.click(screen.getByRole('button', { name: '設定' }));
+      const d = screen.getByRole('dialog', { name: '設定' });
+      return {
+        d,
+        box: within(d).getByRole<HTMLInputElement>('checkbox', {
+          name: '利用状況を送る',
+        }),
+      };
+    };
+    await renderApp();
+    const { d, box } = toggle();
+    expect(box.checked).toBe(true);
+    fireEvent.click(box);
+    expect(box.checked).toBe(false);
+    fireEvent.click(
+      within(d).getByRole('button', { name: 'ローカルの記録を消す…' }),
+    );
+    fireEvent.click(within(d).getByRole('button', { name: '消す' }));
+    closeHowtoIfOpen();
+    expect(toggle().box.checked).toBe(false);
   });
 });

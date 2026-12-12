@@ -44,12 +44,42 @@ export function storeHowtoSeen(): void {
   }
 }
 
-/** storage にあるこのアプリのキー（接頭辞 infra-supra:）を全部消し、消したキーを返す。他のアプリのキーは残す。 */
+/** 利用状況（prd/15 §5.7）を送らないことにした印（D-265）。無ければ送る。 */
+export const USAGE_OFF_KEY = 'infra-supra:usage-off';
+
+/** 保存領域に書けないとき、開いている間だけ持つ選択。 */
+let usageMemo: boolean | null = null;
+
+/** 利用状況を送ってよいか。選択を読めない環境では送らない（断ったかどうかを確かめられない）。 */
+export function usageAllowed(): boolean {
+  if (usageMemo !== null) return usageMemo;
+  try {
+    return localStorage.getItem(USAGE_OFF_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
+/** 利用状況を送るかの選択を書く。書けなければ、開いている間だけ効く。 */
+export function setUsageAllowed(allowed: boolean): void {
+  try {
+    if (allowed) localStorage.removeItem(USAGE_OFF_KEY);
+    else localStorage.setItem(USAGE_OFF_KEY, '1');
+    usageMemo = null;
+  } catch {
+    usageMemo = allowed;
+  }
+}
+
+/**
+ * storage にあるこのアプリのキー（接頭辞 infra-supra:）を全部消し、消したキーを返す。他のアプリのキーは残す。
+ * 「利用状況を送らない」の選択も残す（消すと、断った人の送信が黙って始まる。D-265）。
+ */
 export function clearAppKeys(storage: Storage): string[] {
   const keys: string[] = [];
   for (let i = 0; i < storage.length; i++) {
     const k = storage.key(i);
-    if (k?.startsWith(APP_KEY_PREFIX)) keys.push(k);
+    if (k?.startsWith(APP_KEY_PREFIX) && k !== USAGE_OFF_KEY) keys.push(k);
   }
   for (const k of keys) storage.removeItem(k);
   return keys;

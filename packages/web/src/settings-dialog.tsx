@@ -1,6 +1,7 @@
-// 設定のダイアログ（D-147）。ヘッダーの歯車から開く。遊び方を見る・ローカルの記録を消す（確認つき）・プライバシーポリシー（D-153）。
+// 設定のダイアログ（D-147）。ヘッダーの歯車から開く。遊び方を見る・利用状況を送るか（D-265）・ローカルの記録を消す（確認つき）・プライバシーポリシー（D-153）。
 import { BookOpen, Settings, ShieldCheck, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { setUsageAllowed, usageAllowed } from './local-records.ts';
 
 /** 消すものの一覧（画面の確認に出す。消すのは接頭辞 infra-supra: のキー全部。local-records.ts の clearLocalRecords）。 */
 const CLEARED = [
@@ -28,6 +29,7 @@ export function SettingsDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [confirming, setConfirming] = useState(false);
+  const [usage, setUsage] = useState(usageAllowed);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
@@ -74,7 +76,7 @@ export function SettingsDialog({
               このブラウザに保存した次の記録を全部消します。元には戻せません。
             </p>
             <p className="text-sm">
-              集計に送った結果（匿名。プライバシーポリシーを参照）は、ここでは消えません。
+              集計に送った結果と利用状況（どちらも匿名。プライバシーポリシーを参照）は、ここでは消えません。「利用状況を送る」の選択は残ります。
             </p>
             <ul className="list-disc pl-5 text-sm">
               {CLEARED.map((x) => (
@@ -123,6 +125,22 @@ export function SettingsDialog({
               <p className="text-sm opacity-70">
                 終わったプレイの結果（構成・アクション・4
                 つの軸など）を匿名で送ります。名前・IP・端末の情報は送りません。
+              </p>
+              <label className="flex cursor-pointer items-center gap-3 py-1 text-sm">
+                <input
+                  type="checkbox"
+                  className="toggle toggle-sm"
+                  checked={usage}
+                  aria-describedby="settings-usage-note"
+                  onChange={(e) => {
+                    setUsageAllowed(e.target.checked);
+                    setUsage(e.target.checked);
+                  }}
+                />
+                利用状況を送る
+              </label>
+              <p id="settings-usage-note" className="text-sm opacity-70">
+                どこまで遊ばれたか・画面のエラーを、使いにくい所を見つけるために匿名で送ります。オフにするとこのブラウザからは送りません。
               </p>
               <button
                 type="button"
