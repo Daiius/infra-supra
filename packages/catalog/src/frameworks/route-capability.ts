@@ -151,6 +151,14 @@ function astroIsland(d: DeployTarget): StrategySupport {
         ),
         basis: 'assumption',
       };
+    case 'aws-lambda-web':
+      return {
+        ...yes(
+          `${how}。Lambda Web Functions の Node のサーバーは VPS と同じとみなします（ゲーム上の仮定）`,
+          [ASTRO_ISLANDS, astroAdapter('node')],
+        ),
+        basis: 'assumption',
+      };
     case 'gcp':
       return {
         ...yes(
@@ -175,6 +183,7 @@ function nextIsland(d: DeployTarget): StrategySupport {
     case 'vercel':
     case 'sakura':
     case 'gcp':
+    case 'aws-lambda-web':
       return yes(
         `${how}。next start（Node）が PPR・Cache Components を扱います（Node のランタイムが要る）`,
         NEXT_PPR,
@@ -242,6 +251,11 @@ function nextCacheComponents(d: DeployTarget): StrategySupport {
     case 'gcp':
       return yes(
         `Cloud Run の next start が扱います。'use cache' の既定はインスタンスごとのメモリで共有されず、タグで消してもほかのインスタンスには届きません（共有の cacheHandlers は扱わない）。全員に同じページをタグで消す形は Hosting の CDN が消せないのと同じく使えません（期限で取り直す）。${CACHE_COMPONENTS_COUNT}`,
+        [...NEXT_CACHE_COMPONENTS, NEXT_SELF_HOSTING],
+      );
+    case 'aws-lambda-web':
+      return yes(
+        `Web Functions の Next.js（standalone）が扱います。'use cache' の既定は環境ごとのメモリで共有されず、タグで消してもほかの環境と CloudFront には届きません（期限で取り直す）。${CACHE_COMPONENTS_COUNT}`,
         [...NEXT_CACHE_COMPONENTS, NEXT_SELF_HOSTING],
       );
     case 'cloudflare':

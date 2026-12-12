@@ -46,10 +46,12 @@
 | ドメインと DNS（D-96） | Vercel・Netlify の DNS が無料であること（料金の項目が無いことからの読み）・Route 53 Domains・Vercel・Netlify の .com の額・ICANN の手数料の 2026-07 以降の額・登録業者の日本の消費税・Route 53・Cloud DNS の SLA | D-96・prd/11 §21 |
 | 確約（D-97） | さくらの VPS の年額の途中解約の返金（記載なし。戻らない側）・Cloud Run の CUD がリクエストの料金に効くか（例に無い。効かない側）・確約と無料枠の当てる順 | D-97・prd/11 §22 |
 | Bunny（D-98） | 日本がどの地域の単価か（Asia & Oceania とみた）・日本の閲覧を Volume network の単価で配れるか・日本の消費税・Storage から CDN 以外への転送 | D-98・prd/11 §23 |
+| Lambda Web Functions（D-259） | 無料枠が当たるか・仕事の無い環境が残る時間（15 分と仮定）・先に増やす余裕分の量・VPC の connector を通る転送の量・Compute Savings Plans が効くか | D-259・prd/11 §28.6 |
 | ~~Cloudflare Images Paid~~ | ~~基本料~~ → D-84（基本料なしとみる。公式の例の合計に入っていない。値は不変） | D-84・prd/11 §2 |
 
 ### 残した点（直す方針はあるが、今は入れていないもの）
 
+- 種類の違う DB（RDB と DynamoDB・Firestore）の間の移行と、複雑なデータを扱う開発の工数に差を付ける（今は DB の差し替えが一律で工数 6。2026-12-12・ユーザーの指摘。[issue #218](https://github.com/Daiius/infra-supra/issues/218)）
 - テストの速さ（2026-11-24。PR #210 で総当たりを 46 秒 → 12 秒にした後）: `pnpm test:fast` は約 58 秒で、パッケージは依存の順に回るのでほぼ game（約 20 秒）＋ web（約 32 秒）。並列にしても CPU が埋まっていて変わらない。web の画面の smoke テスト（1 本 20〜28 秒）はプロファイルの 44% が待ち（`findBy` / `waitFor` か画面のタイマーとみられ、未特定）、game は `route-strategies-equivalence`（19 秒）・`neon`・`route-fallback`・`scenario`（各 10 秒前後）が重い。手元では変えたパッケージより下流だけ回す案もある。ユーザーの判断で今はやらない
   - 2026-11-26 の続き（棋譜解析のブランチ。総当たりは棋譜解析を含めて main を取り込み、フレームワークごとに分けた後）: worker 8 で `test:fast` 約 66 → 62 秒・`test:sweep` 約 55 → 48〜51 秒。入れたのは game の vitest の threads・`isolate: false`（game の分で約 12%）と、動かないデータから作る小さな WeakMap 2 つ（`setupSlots` の始めの状態・テンプレートの事実）。web は threads でも変わらず（34.2 → 33.5 秒）、`isolate: false` は 2 件落ちる（jsdom の状態が漏れる）ので入れない。estimator・catalog・stats は差が 0.1 秒前後。
   - 入れなかったメモ化（プロファイル: 総当たりの棋譜解析 × Next.js の 1 ファイル 14 秒の内訳は、見積 `estimate` 29%・テストの pairwise の生成 24〜28%・`composeStack` 23%・`setupSlots` 17%）: ① `estimate` 全体は同じ入力が 1 割未満（月ごとに PV が違う）で効かない。② `composeStack` は 34 万回の呼び出しのうち別の入力が 7.3 万で 8 割が繰り返しだが、鍵の直列化のほうが重く、ファイルごとに読み直す形では総当たり全体で縮まず（55.7 / 56.2 秒）、`isolate: false` と組むと 47.5 → 43 秒に縮む代わりに worker のヒープが約 240 → 300 MB 超（上限 300 件の LRU・64 ビットのハッシュの鍵でも）。メモリがきついので入れない。③ テストの pairwise の候補の判定は繰り返しがほぼ無く効かない。

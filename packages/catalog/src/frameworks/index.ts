@@ -34,6 +34,9 @@ const src2 = (url: string): Source => ({ url, retrievedAt: '2026-11-02' });
 const src3 = (url: string): Source => ({ url, retrievedAt: '2026-11-03' });
 /** Amplify Gen 3 の調査と、移転した Amplify Hosting の文書の取得日（D-256）。 */
 const src4 = (url: string): Source => ({ url, retrievedAt: '2026-12-02' });
+/** Lambda Web Functions（D-259）。 */
+const src5 = (url: string): Source => ({ url, retrievedAt: '2026-12-12' });
+const LAMBDA_DOC = 'https://docs.aws.amazon.com/lambda/latest/dg';
 const GEN3_DOC = 'https://docs.aws.amazon.com/amplify/latest/userguide';
 /** Astro の route caching（astro@7.0.0。Astro.cache.set・cache.invalidate・事業者ごとの provider。D-103）。 */
 const ASTRO_CACHING_DOC = 'https://docs.astro.build/en/guides/caching/';
@@ -490,6 +493,57 @@ export const DEPLOY_TARGETS: readonly DeployTarget[] = [
       src4(`${GEN3_DOC}/server-side-rendering-amplify.html`),
       src4(`${GEN3_DOC}/backend-data-api.html`),
     ],
+  },
+  // Lambda Web Functions（D-259・prd/11 §28）
+  {
+    framework: 'nextjs',
+    platform: 'aws-lambda-web',
+    adapter: "output: 'standalone'（Lambda Web Functions）+ CloudFront + S3",
+    support: 'native',
+    note: "output: 'standalone' のサーバーをそのまま Web Functions で動かします（待ち受ける口を渡す小さな index.js を足す）。静的なファイルは S3 に置き、CloudFront が前に立ちます。ISR のキャッシュは環境ごとのローカルで、共有されません",
+    sources: [
+      src5(
+        'https://aws.amazon.com/blogs/compute/exploring-aws-lambda-web-functions-for-building-web-applications/',
+      ),
+      src5(`${LAMBDA_DOC}/web-functions-configuration.html`),
+      src2('https://nextjs.org/docs/app/guides/self-hosting'),
+    ],
+  },
+  {
+    framework: 'vite-spa',
+    platform: 'aws-lambda-web',
+    adapter: 'S3 + CloudFront + Lambda Web Functions の API',
+    support: 'native',
+    note: 'dist を S3 に置いて CloudFront で配り、同じ CloudFront が /api を Web Functions（Hono・Express など）に渡します。API Gateway は要りません',
+    sources: [src5(`${LAMBDA_DOC}/web-functions-networking.html`)],
+  },
+  {
+    framework: 'nextjs-export',
+    platform: 'aws-lambda-web',
+    adapter: 'S3 + CloudFront + Lambda Web Functions の API',
+    support: 'native',
+    note: 'out/ を S3 に置いて CloudFront で配り、API は同じ CloudFront が Web Functions に渡します。next/image の既定のローダーは使えません。ビルドは手元か CI で行う前提で、ビルドの費用は数えません（仮定）',
+    sources: [
+      src2(NEXT_EXPORT_DOC),
+      src5(`${LAMBDA_DOC}/web-functions-networking.html`),
+    ],
+  },
+  {
+    framework: 'astro',
+    platform: 'aws-lambda-web',
+    adapter: '@astrojs/node（Lambda Web Functions）+ CloudFront + S3',
+    support: 'native',
+    note: '@astrojs/node のサーバーを Web Functions で動かし、CloudFront が前に立ちます。記事は Cache-Control の s-maxage で CloudFront にキャッシュさせ、期限で取り直します',
+    sources: [
+      src2('https://docs.astro.build/en/guides/integrations-guide/node/'),
+      src5(`${LAMBDA_DOC}/web-functions-networking.html`),
+    ],
+    pageCache: {
+      label: 'CloudFront（s-maxage）',
+      onDemand: false,
+      reason:
+        'CloudFront の無効化を自分で組めば消せますが、ここでは扱わないので、記事の投稿・編集では消えません',
+    },
   },
   // Google Cloud（D-88・prd/11 §16。2026-11-02 に公式の文書で確かめた）
   {

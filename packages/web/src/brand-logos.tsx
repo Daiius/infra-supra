@@ -77,6 +77,7 @@ export const PLATFORM_BRANDS: Readonly<Record<Platform, BrandId[]>> = {
   netlify: ['netlify'],
   gcp: ['gcp', 'firebase'],
   'aws-amplify-gen3': ['amplify'],
+  'aws-lambda-web': ['aws'],
 };
 
 /**
@@ -84,7 +85,9 @@ export const PLATFORM_BRANDS: Readonly<Record<Platform, BrandId[]>> = {
  * Amplify Gen 3 は AWS のタブの中のプラン（従量課金の Amplify Hosting と並べる）。
  */
 export const tabOf = (provider: string): string =>
-  provider === 'aws-amplify-gen3' || provider === 'aws-opennext'
+  provider === 'aws-amplify-gen3' ||
+  provider === 'aws-lambda-web' ||
+  provider === 'aws-opennext'
     ? 'aws'
     : provider;
 

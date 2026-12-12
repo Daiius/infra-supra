@@ -466,11 +466,13 @@ const planLabel = (plan: string): string =>
 const productLabel = (provider: string, framework: FrameworkId): string =>
   provider === 'aws-amplify-gen3'
     ? 'Amplify Gen 3'
-    : provider === 'aws'
-      ? browserCallsApi(framework)
-        ? 'S3 + CloudFront'
-        : 'Amplify Hosting'
-      : providerTitle(provider);
+    : provider === 'aws-lambda-web'
+      ? 'Lambda Web Functions'
+      : provider === 'aws'
+        ? browserCallsApi(framework)
+          ? 'S3 + CloudFront'
+          : 'Amplify Hosting'
+        : providerTitle(provider);
 
 /** 事業者の名前（その事業者の最初のブランド）。 */
 const providerTitle = (provider: string): string =>
@@ -521,7 +523,8 @@ function PlanChips({
           data-product-chips
         >
           <span className="font-semibold">製品:</span>
-          <div className="join">
+          {/* 狭い画面では 3 つが 1 行に入らないので折り返す（D-259） */}
+          <div className="join flex-wrap gap-y-1">
             {products.map((p) => (
               <label key={p} className={chipClass(p === shownProduct)}>
                 <input

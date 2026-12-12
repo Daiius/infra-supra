@@ -114,6 +114,7 @@ const IMAGE_HOSTS = [
   'aws-opennext',
   'netlify',
   'gcp',
+  'aws-lambda-web',
 ] as const satisfies readonly Platform[];
 
 const ALL_PLATFORMS = [
@@ -125,6 +126,7 @@ const ALL_PLATFORMS = [
   'netlify',
   'gcp',
   'aws-amplify-gen3',
+  'aws-lambda-web',
 ] as const satisfies readonly Platform[];
 
 /**
@@ -137,6 +139,7 @@ const PUBLIC_EGRESS_HOSTS = [
   'gcp',
   'aws',
   'aws-opennext',
+  'aws-lambda-web',
 ] as const satisfies readonly Platform[];
 /** AWS の DB を公開の口で開く土台（AWS の構成は自分の DB の部品、Vercel・Cloudflare は専用の規則）。 */
 const PUBLIC_AWS_DB_HOSTS = [
@@ -145,7 +148,7 @@ const PUBLIC_AWS_DB_HOSTS = [
   'netlify',
 ] as const satisfies readonly Platform[];
 const PUBLIC_EGRESS_BASIS =
-  '土台の処理は既定で公開のインターネットへ出られる: さくらの VPS は固定の IP（転送量は無制限）、Cloud Run は既定で共有の動的な IP の集まりから、Lambda は既定で Lambda が管理する VPC（インターネットに出られる）から。' +
+  '土台の処理は既定で公開のインターネットへ出られる: さくらの VPS は固定の IP（転送量は無制限）、Cloud Run は既定で共有の動的な IP の集まりから、Lambda（Web Functions を含む）は既定で Lambda が管理する VPC（インターネットに出られる）から。' +
   'Netlify Functions（隠した構成）から外へつなぐ形は Neon（host-compute-neon）と同じ。VPC に入れた Lambda・Cloud Run の VPC の出口を全部に向ける形は NAT が要り（東京の単価が未取得）、扱わない。往復の遅延は計算しない（CP-08）';
 const PUBLIC_EGRESS_NOTE =
   '土台の処理から DB へ送る問い合わせの転送は数えません（DB の応答は DB の事業者の転送で数える）';
@@ -422,7 +425,7 @@ export const CONNECTION_RULES: readonly ConnectionRule[] = [
     id: 'nextjs-server-workers-api',
     slot: 'api',
     from: {
-      providers: ['vercel', 'aws', 'aws-opennext', 'netlify'],
+      providers: ['vercel', 'aws', 'aws-opennext', 'netlify', 'aws-lambda-web'],
       role: 'compute',
     },
     to: { providers: ['cloudflare'], role: 'compute', port: 'https-api' },
@@ -754,6 +757,7 @@ export const CONNECTION_RULES: readonly ConnectionRule[] = [
         'netlify',
         'gcp',
         'aws-amplify-gen3',
+        'aws-lambda-web',
       ],
       role: 'compute',
       port: 'https-api',
@@ -1021,7 +1025,8 @@ export const OUTBOUND: readonly TransferItem[] = [
   },
   {
     provider: 'aws',
-    planIds: ['lambda'],
+    // Web Functions も同じ（料金ページの Web Functions の節に「standard AWS Data Transfer rates」。D-259）
+    planIds: ['lambda', 'lambda-web'],
     meter: {
       idPrefix: 'aws',
       name: 'AWS',

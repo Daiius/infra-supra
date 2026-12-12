@@ -254,6 +254,7 @@ describe('実行ごとのログ（D-92）', () => {
     'aws:amplify-gen3-basic',
     'aws:amplify-gen3-pro',
     'aws:amplify-gen3-pro-plus',
+    'aws:lambda-web',
     'gcp:cloud-run',
     'cloudflare:workers-paid',
   ]);

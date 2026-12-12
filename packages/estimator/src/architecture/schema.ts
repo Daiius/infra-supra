@@ -147,6 +147,11 @@ export const NodeKindSchema = z.discriminatedUnion('kind', [
      * 時間を CPU で決まる分 ÷ この値にする（増やし減らしの遅れ・余裕の分。仮定）。省略は Cloud Run の型（上の式のまま）。
      */
     targetUtilization: z.number().finite().positive().max(1).optional(),
+    /**
+     * メモリを、処理中だけでなく環境が残っている間（最後の 1 件から idleKeepSeconds 後まで）ずっと課金する型（Lambda Web Functions。
+     * D-259）。CPU は使った分（cpu-ms）で課金するので、cpu-hours はメーターにつながない。
+     */
+    memoryWhileIdle: z.boolean().optional(),
     classCpuMs: z.partialRecord(z.enum(REQUEST_CLASSES), NonNeg).optional(),
     logs: LogsSchema,
     websocket: WebsocketSchema,

@@ -12,6 +12,8 @@ import {
 const R = '2026-11-01';
 /** ログ（CloudWatch Logs）を確かめた日（D-92）。 */
 const LOGS_R = '2026-11-02';
+/** Lambda Web Functions の取得日（D-259）。 */
+const LAMBDA_WEB_R = '2026-12-12';
 const src = (url: string) => ({ url, retrievedAt: R });
 /** DB のバックアップ・PITR を確かめた日（D-93）。 */
 const BACKUP_R = '2026-11-02';
@@ -268,6 +270,40 @@ export const aws: PriceBookInput = {
       'https://opennext.js.org/aws/v2/inner_workings/warming',
     ),
     sstNextjs: src('https://sst.dev/docs/component/aws/nextjs/'),
+    // Lambda Web Functions（2026-12-12 取得。D-259）。版（publicationDate）: AWSLambda 2026-12-10
+    lambdaWebPrices: { ...priceList('AWSLambda'), retrievedAt: LAMBDA_WEB_R },
+    lambdaWebPricing: {
+      url: 'https://aws.amazon.com/lambda/pricing/',
+      retrievedAt: LAMBDA_WEB_R,
+    },
+    lambdaWebNews: {
+      url: 'https://aws.amazon.com/blogs/aws/announcing-aws-lambda-web-functions-for-fast-consistent-web-app-performance-anywhere/',
+      retrievedAt: LAMBDA_WEB_R,
+    },
+    lambdaWebScaling: {
+      url: 'https://docs.aws.amazon.com/lambda/latest/dg/web-functions-scaling.html',
+      retrievedAt: LAMBDA_WEB_R,
+    },
+    lambdaWebLifecycle: {
+      url: 'https://docs.aws.amazon.com/lambda/latest/dg/web-functions-env-lifecycle.html',
+      retrievedAt: LAMBDA_WEB_R,
+    },
+    lambdaWebNetworking: {
+      url: 'https://docs.aws.amazon.com/lambda/latest/dg/web-functions-networking.html',
+      retrievedAt: LAMBDA_WEB_R,
+    },
+    lambdaWebConfig: {
+      url: 'https://docs.aws.amazon.com/lambda/latest/dg/web-functions-configuration.html',
+      retrievedAt: LAMBDA_WEB_R,
+    },
+    lambdaWebQuotas: {
+      url: 'https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html',
+      retrievedAt: LAMBDA_WEB_R,
+    },
+    lambdaWebLogs: {
+      url: 'https://docs.aws.amazon.com/lambda/latest/dg/web-functions-logging.html',
+      retrievedAt: LAMBDA_WEB_R,
+    },
     opennextImage: src(
       'https://opennext.js.org/aws/inner_workings/components/image_optimization',
     ),
@@ -951,6 +987,116 @@ export const aws: PriceBookInput = {
             'cloudwatchPrices',
             'lambdaLogs',
             'lambdaLogsTiered',
+            'cloudwatchRetention',
+          ],
+        },
+      ],
+    },
+    {
+      // Lambda Web Functions（D-259・prd/11 §28）。普通の HTTP サーバーを動かす型で、イベントの関数（上の lambda）とは課金の形が違う
+      id: 'lambda-web',
+      service: 'lambda-web',
+      ...common,
+      name: 'Lambda Web Functions（Arm64）',
+      sourceIds: ['lambdaWebPrices', 'lambdaWebPricing'],
+      notes: [
+        '無料枠は入れていません。料金ページの無料枠（100 万リクエスト・40 万 GB 秒）はイベントの関数の節にあり、Web Functions に当たるとは書かれていません（2026-12-12 確認）',
+        'VPC の中の DB につなぐときの転送の料金（同じリージョンの中の転送と同じ）は数えていません',
+      ],
+      limits: [
+        {
+          id: 'request-timeout',
+          measure: 'wall-ms-per-request',
+          value: 900_000,
+          defaultValue: 30_000,
+          unit: 'ms',
+          scope: 'request',
+          onExceed: 'block',
+          premise:
+            'Lambda Web Functions の 1 リクエストは既定 30 秒で、設定で 900 秒（15 分）まで上げられます（ここでは 900 秒で判定します）',
+          sourceIds: ['lambdaWebQuotas', 'lambdaWebConfig'],
+        },
+      ],
+      facts: [
+        {
+          id: 'active-cpu',
+          premise:
+            'Lambda Web Functions の CPU は使った分だけの課金で、DB の応答を待つ間はほとんどかかりません。1 つの環境（2 vCPU・2 GB）が同時に 128 件まで（既定 64 件）処理します',
+          sourceIds: ['lambdaWebPricing', 'lambdaWebScaling'],
+        },
+        {
+          id: 'resident-memory',
+          premise:
+            'Lambda Web Functions のメモリは、使っている量を、環境が残っている間ずっと（リクエストの合間も）課金します。アクセスが無ければ環境は 0 になりますが、何分残るかは公式に書かれていないので 15 分と仮定しています',
+          sourceIds: [
+            'lambdaWebPricing',
+            'lambdaWebScaling',
+            'lambdaWebLifecycle',
+          ],
+        },
+        {
+          id: 'node-only',
+          premise:
+            'Lambda Web Functions は Node.js 24（Arm64）で、HTTP サーバーをそのまま動かします。Next.js は standalone の出力に、待ち受ける口を渡す小さな index.js を足します',
+          sourceIds: ['lambdaWebNews', 'lambdaWebConfig'],
+        },
+        {
+          id: 'front-cloudfront',
+          premise:
+            'Lambda Web Functions の口は独自ドメインを付けられないので、前に CloudFront を置きます。WebSocket は使えません',
+          sourceIds: ['lambdaWebNetworking'],
+        },
+        {
+          id: 'local-cache',
+          premise:
+            'Next.js の ISR のキャッシュは環境ごとのローカルで、ほかの環境と共有されません。On-demand revalidation は受けた環境にしか効かず、CloudFront のキャッシュも消えません（無効化を自分で組めば消せるが、ここでは扱わない）',
+          sourceIds: ['lambdaWebLifecycle'],
+        },
+        {
+          id: 'vpc-connector',
+          premise:
+            'Lambda Web Functions から VPC の中の DB（RDS・Aurora）へは egress network connector を付けてつなぎます。DynamoDB・Aurora DSQL は公開の口なので要りません',
+          sourceIds: ['lambdaWebNetworking'],
+        },
+      ],
+      meters: [
+        {
+          id: 'requests',
+          label: 'リクエスト（Lambda Web Functions: requests）',
+          resource: 'invocations',
+          unit: 'request',
+          pricing: { model: 'flat', per: 1_000_000, unitPrice: 0.3 },
+          sourceIds: ['lambdaWebPrices'],
+        },
+        {
+          id: 'cpu',
+          label: '使った CPU（Lambda Web Functions: active vCPU）',
+          resource: 'cpu-ms',
+          unit: 'second',
+          pricing: { model: 'flat', per: 1, unitPrice: 0.0000322421 },
+          sourceIds: ['lambdaWebPrices'],
+        },
+        {
+          id: 'memory',
+          label: 'メモリ（Lambda Web Functions: memory）',
+          resource: 'memory-gb-hours',
+          unit: 'gb-second',
+          pricing: { model: 'flat', per: 1, unitPrice: 0.0000042688 },
+          sourceIds: ['lambdaWebPrices'],
+        },
+        {
+          id: 'logs',
+          label: 'ログの取り込み（CloudWatch Logs: Web Functions のログ）',
+          resource: 'log-gb',
+          unit: 'gb',
+          allowancePool: 'cloudwatch-free-logs',
+          premise:
+            'Lambda Web Functions はアプリの出力と環境ごとの要約を CloudWatch Logs に送ります。取り込みは $0.76 / GB です（東京）。ロググループの保持は既定で無期限です',
+          interpretation: CLOUDWATCH_LOGS_INTERPRETATION,
+          pricing: { model: 'flat', per: 1, unitPrice: 0.76 },
+          sourceIds: [
+            'cloudwatchPrices',
+            'lambdaWebLogs',
             'cloudwatchRetention',
           ],
         },

@@ -73,7 +73,11 @@ export function componentConflict(
   const api = apiConflict(platform, slot, option, choices);
   if (api) return api;
   // OpenNext は 1 つの CloudFront がページを返すので、画像を R2 に出しても CloudFront は残る（同じ規則で衝突しない。D-63）
-  if (platform === 'aws' || platform === 'aws-opennext')
+  if (
+    platform === 'aws' ||
+    platform === 'aws-opennext' ||
+    platform === 'aws-lambda-web'
+  )
     return cdnPlanConflict(platform, slot, option, choices, framework);
   if (platform !== 'sakura') return null;
   // API の応答のキャッシュは Cloudflare の前段（Cache Rules）だけ。Bunny の前段（D-98）では扱わない

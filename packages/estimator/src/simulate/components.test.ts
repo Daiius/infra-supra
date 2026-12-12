@@ -620,6 +620,47 @@ describe('部品の選択で足した振る舞い', () => {
     );
   });
 
+  it('メモリを環境が残っている間ずっと課金する型（Lambda Web Functions・D-259）: 増えるのはメモリだけで、CPU と処理の時間は変わらない', () => {
+    const S = 730 * 3600;
+    const run = (extra: Record<string, unknown> = {}) =>
+      sim(
+        [
+          {
+            id: 'r',
+            label: 'r',
+            config: {
+              kind: 'container' as const,
+              vcpu: 2,
+              memoryGB: 0.5,
+              concurrency: 64,
+              idleKeepSeconds: 900,
+              ...extra,
+            },
+          },
+        ],
+        { api: ['r'] },
+      ).r!;
+    const n = w.classes.api.count;
+    const x = (n * w.classes.api.perRequest.wallMs) / 1000 / S;
+    const base = run();
+    const u = run({ memoryWhileIdle: true });
+    expect(u.resources['memory-gb-hours']).toBeCloseTo(
+      (1 - Math.exp(-(x + (n / S) * 900))) * 730 * 0.5,
+      9,
+    );
+    expect(u.resources['memory-gb-hours']!).toBeGreaterThan(
+      base.resources['memory-gb-hours']!,
+    );
+    for (const k of ['cpu-ms', 'cpu-hours', 'requests'] as const)
+      expect(u.resources[k], k).toBe(base.resources[k]);
+    // 残す秒数がごく短ければ、処理している間だけの型と同じ（1 つの環境で足りるとき）
+    expect(
+      run({ memoryWhileIdle: true, idleKeepSeconds: 1e-9 }).resources[
+        'memory-gb-hours'
+      ],
+    ).toBeCloseTo(base.resources['memory-gb-hours']!, 6);
+  });
+
   describe('1 日の時間帯の形（D-89）', () => {
     const node = (extra: Record<string, unknown> = {}) => ({
       id: 'r',

@@ -259,6 +259,15 @@ cold-start-share   = minInstances = 0 なら Σ_b share_b × e^(−λ_b × idleK
 - 時間帯は他のノードに効かせない。容量の判定（VPS の回線・CPU のピーク、DB の同時接続など）は `peakHourFactor` が山を表しているので二重になる。
   止まる DB（Aurora Serverless v2 の 0 ACU・Neon の自動の停止）は D-90 で同じ区間に乗せた（§3.5.1）。
 - 裏で走るクラス（ISR の作り直し・一意な変換）はリクエストの件数に数えず、時間には数える。インスタンスの時間の 100 ms の切り上げは数えない。
+- **メモリを環境が残っている間ずっと課金する型**（`memoryWhileIdle`。Lambda Web Functions。D-259・prd/11 §28）: メモリの時間だけを次の値にする。
+  CPU は使った分（`cpu-ms`）で課金するので、`cpu-hours` はメーターにつながない。
+
+  ```
+  resident_b      = max(active_b, 1 − e^(−(x_b + λ_b × idleKeepSeconds)))
+  memory-gb-hours = Σ_b resident_b × hours_b × メモリ(GB)
+  ```
+
+  最後の 1 件から `idleKeepSeconds` 後まで環境が 1 つ残るとみた割合。余裕のために先に増やす環境の分は数えない（増やす量が公式に書かれていないため。低めの側）。
 
 ### 3.3.2 実行ごとのログ（`function`・`container` の `logs`。D-92・2026-11-02）
 

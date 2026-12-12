@@ -1230,6 +1230,7 @@ const SHAPES: readonly MarkShape[] = [
   'square',
   'diamond',
   'triangle',
+  'triangle-down',
 ];
 const pvLabel = (v: number) => (v >= 1e6 ? `${v / 1e6}M` : `${v / 1e3}K`);
 const usdTick = (v: number) => (v >= 1e3 ? `$${v / 1e3}K` : `$${v}`);
