@@ -16,9 +16,9 @@
   - migration（`packages/stats/src/db/schema.ts` の変更と `packages/stats/drizzle/` の追加）を伴う
   - 環境変数の追加・変更を伴う（VPS の `server.env`・`migrate.env`、Vercel の環境変数。どれも所有者が置く）
   - デプロイの前後に手作業（DB・ロールの変更、データの後処理など）が要る
-- migration は**古いサーバーでも動く形（足すだけ）**にし、**先に本番へ流してからマージする**。
-  マージすると新しいサーバーが先に出るため、順序が逆だと新しいサーバーが古い表の上で動く。
-  切り戻したときも、戻したサーバーが新しい表の上で動けるようにしておく（[prd/15](./prd/15-results-and-stats.md) §7.1 の手順 4）。
+- **migration はマージすると本番の DB に流れる**（D-264）。入れ替えのときに、サーバーを止める → バックアップ → 流す → 新しいサーバーを起動、の順に自動で進み、**その間は集計が短く止まる**。
+  流せなければ DB は変わらず、前のサーバーが起動し直す。流した後で前のサーバーに戻っても DB は戻らないので、**古いサーバーでも動く形（足すだけ）**にする
+  （CI の `migrations` の job が確かめる。[prd/15](./prd/15-results-and-stats.md) §7.2・§7.3）。
 - 本番の版は `GET /api/version` の `commit` で確かめる（画面からは Vercel の中継の `/api/version`）。
   **おかしいときの戻し方（VPS での切り戻し）は所有者の作業。エージェントは VPS に触らない。**
 - 詳細は [prd/15](./prd/15-results-and-stats.md) §7.2（D-228）。デプロイの仕組みの設計は、所有者の非公開のリポジトリにある。
@@ -98,6 +98,7 @@ pnpm dev:remote   # web を .env.remote の設定で起動（Cloudflare Tunnel �
 pnpm play         # ゲームのスパイク（spikes/game-2026-10-31。今の packages/game より前の形）をターミナルで遊ぶ
 pnpm hooks:install # clone 後に一度だけ（下の「git hooks」）
 pnpm --filter stats db:generate # 集計の表（packages/stats/src/db/schema.ts）を変えたら migration を生成する（DB には繋がない）
+bash packages/stats/scripts/check-migrations.sh origin/main # migration を使い捨ての Postgres で確かめる（前提の環境変数はファイルの先頭。CI の migrations の job と同じ。D-263・prd/15 §7.3）
 ```
 
 ### テストの並列の数（環境ごと・リポジトリには書かない）

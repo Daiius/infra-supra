@@ -17,7 +17,7 @@ on:
     #     （stats・game・catalog・estimator の tsconfig.json は根の tsconfig.json を extends する）
     #   - packages/{stats,game,catalog,estimator}/package.json: 依存の定義の COPY
     #   - packages/{game,catalog,estimator}/: ディレクトリごとの COPY。バンドルに入るのは src/ と、esbuild が読む tsconfig.json
-    #   - packages/stats/: ディレクトリごとの COPY。ビルドが読むのは src/・migrate.ts・esbuild.config.ts・tsconfig.json、
+    #   - packages/stats/: ディレクトリごとの COPY。ビルドが読むのは src/・migrate.ts・migrate-check.ts・esbuild.config.ts・tsconfig.json、
     #     最終ステージが読むのは drizzle/（migrator が実行のときに読む SQL）
     #   - Dockerfile.prod 自身と、この workflow 自身（ビルドの手順・タグ・ビルド引数）
     #   - 根の .dockerignore: ビルドの文脈に入るファイルを決める（ディレクトリごとの COPY の結果が変わりうる）
@@ -37,6 +37,7 @@ on:
       - packages/stats/tsconfig.json
       - packages/stats/esbuild.config.ts
       - packages/stats/migrate.ts
+      - packages/stats/migrate-check.ts
       - packages/stats/src/**
       - packages/stats/drizzle/**
       - packages/stats/Dockerfile.prod
