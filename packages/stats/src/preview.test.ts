@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { finishedSave, submissionOf } from './plays.test-helpers.ts';
 import { memoryTokenStore } from './play-tokens.ts';
+import { memoryEventBudget, memoryEventsRepo } from './events.ts';
 import { memoryRepo } from './repo.ts';
 import { createApp } from './route.ts';
 import { verifySubmission, type Submission } from './verify.ts';
@@ -35,6 +36,7 @@ const app = () =>
   createApp({
     repo: memoryRepo(() => 0),
     tokens: memoryTokenStore(() => 0),
+    events: { repo: memoryEventsRepo(), budget: memoryEventBudget() },
     now: () => 0,
     log: () => {},
   });
@@ -63,6 +65,7 @@ describe('開発中のシナリオ（D-232）', () => {
     const a = createApp({
       repo,
       tokens: memoryTokenStore(() => 0),
+      events: { repo: memoryEventsRepo(), budget: memoryEventBudget() },
       now: () => 0,
       log: () => {},
     });
@@ -92,4 +95,31 @@ describe('開発中のシナリオ（D-232）', () => {
       ).status,
     ).toBe(200);
   });
+});
+
+it('開発中のシナリオの利用の記録は 400 で、保存しない（D-262）', async () => {
+  const events = { repo: memoryEventsRepo(), budget: memoryEventBudget() };
+  const a = createApp({
+    repo: memoryRepo(() => 0),
+    tokens: memoryTokenStore(() => 0),
+    events,
+    log: () => {},
+  });
+  const r = await a.request('/api/events', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      visitId: '00000000-0000-4000-8000-000000000001',
+      seq: 0,
+      app: 'ecc213c',
+      event: {
+        type: 'setup_completed',
+        scenario: PREVIEW_ID,
+        stack: 'amplify-gen3-pro',
+        framework: 'nextjs',
+      },
+    }),
+  });
+  expect(r.status).toBe(400);
+  expect(events.repo.rows).toEqual([]);
 });

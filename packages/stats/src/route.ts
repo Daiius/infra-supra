@@ -5,6 +5,7 @@
  * - `POST /api/plays`: 開始のトークン（使い捨て）を発行する（play-tokens.ts。D-174）。
  * - `POST /api/results`: 終わったプレイを受け取り、再生で照合（verify.ts）して合えば保存する。トークンと同じ結果の数を見て、
  *   大量の送信と見たものは印を付けて分布から外す（D-174）。
+ * - `POST /api/events`: 利用の記録を 1 件受ける（events.ts。D-262）。保存しても捨てても 204。
  * - `GET /api/results/histogram`: シナリオ・軸（・シード）ごとの完走の分布（histogram.ts）。
  * - `GET /api/results/distribution`: 4 軸 ×（同じシード / 全シード）の 8 本を 1 回で返す（段 3 の画面が使う。D-161）。
  *   `stack`・`framework` で同じ構成・同じフレームワークに絞れる（ST-11・D-175）。
@@ -23,10 +24,18 @@ import {
   STACKS,
   type ResultAxisId,
 } from 'game';
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
+import {
+  eventRecordOf,
+  eventSchema,
+  MAX_EVENT_BODY_BYTES,
+  type EventBudget,
+  type EventsRepo,
+} from './events.ts';
 import { histogramOf, type GroupStat, type Histogram } from './histogram.ts';
 export type { GroupStat, Histogram, HistogramBin } from './histogram.ts';
 export type { GroupBy } from './repo.ts';
@@ -57,6 +66,8 @@ export type AppDeps = {
   repo: ResultsRepo;
   /** 開始のトークンの置き場（本番は Redis。テスト・開発はメモリ。D-174）。 */
   tokens: PlayTokenStore;
+  /** 利用の記録の保存と、1 日の件数の上限（D-262）。 */
+  events: { repo: EventsRepo; budget: EventBudget };
   /** 時刻（ミリ秒。テストで差し替える）。 */
   now?: () => number;
   /** アクセスのログの出し先（既定は console.log）。 */
@@ -85,6 +96,18 @@ export function accessLog(log: (line: string) => void): MiddlewareHandler {
       `${c.req.method} ${c.req.path} ${c.res.status} ${Math.round(performance.now() - t0)}ms`,
     );
   };
+}
+
+/**
+ * ログに出すエラーの文。🔒 DB のエラーは文面に送られた値（params）が入るので、SQL の形と DB の符号だけにする
+ * （値をログに残すと、表から消した後も残る。D-262）。
+ */
+export function describeError(err: unknown): string {
+  if (err instanceof DrizzleQueryError) {
+    const code = (err.cause as { code?: unknown } | undefined)?.code;
+    return `DrizzleQueryError: ${typeof code === 'string' ? code : 'unknown'}: ${err.query}`;
+  }
+  return err instanceof Error ? (err.stack ?? err.name) : String(err);
 }
 
 const AXIS_IDS = RESULT_AXES.map((a) => a.id) as [
@@ -161,6 +184,7 @@ async function tokenFlag(
 export function createApp({
   repo,
   tokens,
+  events,
   now = Date.now,
   log = console.log,
   version = { commit: 'unknown', builtAt: 'unknown' },
@@ -170,7 +194,7 @@ export function createApp({
     // 本文の JSON が壊れているときなど（Hono の HTTPException）は、その状態で同じ形のエラーにする
     if (err instanceof HTTPException && err.status < 500)
       return c.json({ error: 'invalid' as const }, 400);
-    console.error(err);
+    log(describeError(err));
     return c.json({ error: 'internal' as const }, 500);
   });
   app.use('*', accessLog(log));
@@ -216,6 +240,29 @@ export function createApp({
           return status === 'inserted'
             ? c.json({ ok: true as const, duplicate: false, inHistogram }, 201)
             : c.json({ ok: true as const, duplicate: true, inHistogram }, 200);
+        },
+      )
+      // 利用の記録（D-262）。上限で捨てたときも、二重の送信も、同じ 204 を返す（何で落ちたかを試させない）
+      .post(
+        '/events',
+        bodyLimit({
+          maxSize: MAX_EVENT_BODY_BYTES,
+          onError: (c) => c.json({ error: 'too-large' as const }, 413),
+        }),
+        zValidator('json', eventSchema, (r, c) => {
+          if (!r.success) return c.json({ error: 'invalid' as const }, 400);
+        }),
+        async (c) => {
+          const { max } = events.budget;
+          const n = await events.budget.take(now());
+          if (n <= max)
+            await events.repo.insert(eventRecordOf(c.req.valid('json')));
+          // 応答では分からないので、その日の初めの 1 回だけログに残す（減り方の数字を離脱と読み違えない）
+          else if (n === max + 1)
+            log(
+              `events: 1 日の上限 ${max} 件に達しました（UTC の翌日まで捨てます）`,
+            );
+          return c.body(null, 204);
         },
       )
       .get(

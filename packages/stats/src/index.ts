@@ -4,7 +4,13 @@ import { serve } from '@hono/node-server';
 import { Redis } from 'ioredis';
 import pg from 'pg';
 import { connectionConfig, createDb } from './db/connection.ts';
+import { drizzleEventsRepo } from './db/events.ts';
 import { drizzleRepo } from './db/repo.ts';
+import {
+  memoryEventBudget,
+  redisEventBudget,
+  type EventBudget,
+} from './events.ts';
 import { createGracefulShutdown, type Closer } from './graceful-shutdown.ts';
 import {
   memoryTokenStore,
@@ -21,6 +27,8 @@ import { buildVersionFromEnv, createApp } from './route.ts';
  */
 function tokenStoreFromEnv(env: NodeJS.ProcessEnv): {
   store: PlayTokenStore;
+  /** 利用の記録の 1 日の件数（D-262。同じ Redis を使う）。 */
+  budget: EventBudget;
   closer?: Closer;
 } {
   const url = env.REDIS_URL?.trim();
@@ -33,6 +41,7 @@ function tokenStoreFromEnv(env: NodeJS.ProcessEnv): {
     );
     return {
       store: redisTokenStore(redis),
+      budget: redisEventBudget(redis),
       closer: { name: 'redis', close: async () => void (await redis.quit()) },
     };
   }
@@ -43,14 +52,16 @@ function tokenStoreFromEnv(env: NodeJS.ProcessEnv): {
   console.warn(
     'REDIS_URL が無いので、開始のトークンをメモリに置きます（開発用）',
   );
-  return { store: memoryTokenStore() };
+  return { store: memoryTokenStore(), budget: memoryEventBudget() };
 }
 
 const pool = new pg.Pool(connectionConfig('server'));
 const tokens = tokenStoreFromEnv(process.env);
+const db = createDb(pool);
 const app = createApp({
-  repo: drizzleRepo(createDb(pool)),
+  repo: drizzleRepo(db),
   tokens: tokens.store,
+  events: { repo: drizzleEventsRepo(db), budget: tokens.budget },
   version: buildVersionFromEnv(process.env),
 });
 const port = Number(process.env.PORT ?? 4000);

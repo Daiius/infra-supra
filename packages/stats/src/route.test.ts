@@ -15,6 +15,7 @@ import {
   PLAY_TOKEN_PATTERN,
   PLAY_TOKEN_TTL_SECONDS,
 } from './play-tokens.ts';
+import { memoryEventBudget, memoryEventsRepo } from './events.ts';
 import { memoryRepo, type ResultRecord } from './repo.ts';
 import {
   buildVersionFromEnv,
@@ -34,7 +35,14 @@ function setup() {
   const repo = memoryRepo(now);
   const tokens = memoryTokenStore(now);
   const lines: string[] = [];
-  const app = createApp({ repo, tokens, now, log: (l) => lines.push(l) });
+  const events = { repo: memoryEventsRepo(), budget: memoryEventBudget() };
+  const app = createApp({
+    repo,
+    tokens,
+    events,
+    now,
+    log: (l) => lines.push(l),
+  });
   // web と同じ hc<AppType> の client で叩く（型の出所が route.ts の鎖 1 本で足りることも確かめる）
   const client = hc<AppType>('http://stats.test', {
     fetch: (input: string | URL | Request, init?: RequestInit) =>
@@ -699,6 +707,7 @@ describe('GET /api/version', () => {
     const app = createApp({
       repo: memoryRepo(),
       tokens: memoryTokenStore(),
+      events: { repo: memoryEventsRepo(), budget: memoryEventBudget() },
       log: () => {},
       version,
     });
