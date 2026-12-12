@@ -5,7 +5,6 @@
 import { FRAMEWORKS, isPreviewScenario, SCENARIOS, STACKS } from 'game';
 import type { Redis } from 'ioredis';
 import { z } from 'zod';
-import { MAX_TURNS } from './verify.ts';
 
 /** 受け取る本文の上限。 */
 export const MAX_EVENT_BODY_BYTES = 2 * 1024;
@@ -21,6 +20,20 @@ export const MAX_EVENTS_PER_DAY = 5_000;
 
 /** 保存する日数。過ぎた行は purge-events.ts が消す（プライバシーポリシーに書く期間と合わせる）。 */
 export const EVENT_RETENTION_DAYS = 90;
+
+/** 記録する月の上限（どのシナリオも 12 か月）。 */
+const MAX_MONTH = 12;
+
+/** 受けるエラーの種類。知らない種類は、送る側で Other にする。 */
+export const APP_ERROR_NAMES = [
+  'Error',
+  'TypeError',
+  'RangeError',
+  'ReferenceError',
+  'SyntaxError',
+  'DOMException',
+  'Other',
+] as const;
 
 export const EVENT_TYPES = [
   'setup_viewed',
@@ -66,15 +79,15 @@ export const eventSchema = z.strictObject({
     z.strictObject({
       type: z.literal('month_advanced'),
       playId: uuid,
-      month: z.number().int().min(1).max(MAX_TURNS),
+      month: z.number().int().min(1).max(MAX_MONTH),
     }),
-    /** 画面でエラーが起きた。種類と場所（ファイル名:行:列）だけで、文面は受け取らない。 */
+    /** 画面でエラーが起きた。種類と場所（ビルドした JS の名前:行:列）だけで、文面は受け取らない。 */
     z.strictObject({
       type: z.literal('app_error'),
-      name: z.string().regex(/^[A-Za-z]{1,40}$/),
+      name: z.enum(APP_ERROR_NAMES),
       at: z
         .string()
-        .regex(/^[\w.-]{1,80}:\d{1,7}:\d{1,7}$/)
+        .regex(/^[\w-]{1,40}\.js:\d{1,7}:\d{1,7}$/)
         .optional(),
     }),
   ]),
@@ -129,8 +142,9 @@ export interface EventsRepo {
 
 /** 1 日の件数の上限。 */
 export interface EventBudget {
-  /** 1 件分を使う。今日の上限を超えていれば false（保存しない）。 */
-  take(now: number): Promise<boolean>;
+  readonly max: number;
+  /** 1 件分を使い、今日の何件目かを返す。max を超えていれば保存しない。 */
+  take(now: number): Promise<number>;
 }
 
 /** UTC の日付（YYYY-MM-DD）。 */
@@ -144,6 +158,7 @@ export function redisEventBudget(
   max = MAX_EVENTS_PER_DAY,
 ): EventBudget {
   return {
+    max,
     async take(now) {
       const key = KEY_PREFIX + dayOf(now);
       const res = await redis
@@ -153,7 +168,8 @@ export function redisEventBudget(
         .exec();
       const [err, n] = res?.[0] ?? [new Error('MULTI が中断されました')];
       if (err) throw err;
-      return typeof n === 'number' && n <= max;
+      if (typeof n !== 'number') throw new Error('件数を読めません');
+      return n;
     },
   };
 }
@@ -163,6 +179,7 @@ export function memoryEventBudget(max = MAX_EVENTS_PER_DAY): EventBudget {
   let day = '';
   let n = 0;
   return {
+    max,
     async take(now) {
       const d = dayOf(now);
       if (d !== day) {
@@ -170,7 +187,7 @@ export function memoryEventBudget(max = MAX_EVENTS_PER_DAY): EventBudget {
         n = 0;
       }
       n += 1;
-      return n <= max;
+      return n;
     },
   };
 }

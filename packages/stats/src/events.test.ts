@@ -1,4 +1,5 @@
 // 利用の記録の口（POST /api/events。D-262）。認証が無いので、細工された本文を受けないことを主に確かめる。
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { hc } from 'hono/client';
 import type { Redis } from 'ioredis';
 import { describe, expect, it } from 'vitest';
@@ -127,11 +128,19 @@ describe('POST /api/events', () => {
       { ...viewed, event: { ...completed, framework: '__proto__' } },
     ],
     ['知らない構成', { ...viewed, event: { ...completed, stack: 'x' } }],
-    ['範囲の外の月', { ...viewed, event: { ...month, month: 999 } }],
+    ['範囲の外の月', { ...viewed, event: { ...month, month: 13 } }],
     ['文字列の月', { ...viewed, event: { ...month, month: '2' } }],
     [
       '記号を含むエラーの種類',
       { ...viewed, event: { ...error, name: '\u001b[31mX' } },
+    ],
+    [
+      '文を紛れ込ませたエラーの種類',
+      { ...viewed, event: { ...error, name: 'CallMe' } },
+    ],
+    [
+      'JS でないエラーの場所',
+      { ...viewed, event: { ...error, at: 'note.txt:1:1' } },
     ],
     [
       'URL を含むエラーの場所',
@@ -168,7 +177,7 @@ describe('POST /api/events', () => {
   });
 
   it('1 日の上限を超えた分は、同じ 204 を返して捨てる。visitId を替えても増えず、次の日に戻る', async () => {
-    const { repo, post, clock } = setupApp(2);
+    const { repo, post, clock, lines } = setupApp(2);
     const send = (i: number) =>
       post(
         JSON.stringify({
@@ -178,6 +187,8 @@ describe('POST /api/events', () => {
       );
     for (let i = 1; i <= 5; i++) expect((await send(i)).status).toBe(204);
     expect(repo.rows).toHaveLength(2);
+    // 達したことは、その日に 1 回だけログに残す
+    expect(lines.filter((l) => l.includes('上限'))).toHaveLength(1);
     clock.t += 24 * 60 * 60 * 1000;
     await send(6);
     expect(repo.rows).toHaveLength(3);
@@ -203,6 +214,38 @@ describe('POST /api/events', () => {
   });
 });
 
+it('DB のエラーのログに、送られた値を出さない', async () => {
+  const lines: string[] = [];
+  const app = createApp({
+    repo: memoryRepo(),
+    tokens: memoryTokenStore(),
+    events: {
+      budget: memoryEventBudget(),
+      repo: {
+        insert: async (r) => {
+          throw new DrizzleQueryError(
+            'insert into "events" values ($1)',
+            [r.visitId],
+            Object.assign(new Error(`Failing row: ${r.visitId}`), {
+              code: '42P01',
+            }),
+          );
+        },
+      },
+    },
+    log: (l) => lines.push(l),
+  });
+  const r = await app.request('/api/events', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(sub({ type: 'setup_viewed' })),
+  });
+  expect(r.status).toBe(500);
+  expect(await r.json()).toEqual({ error: 'internal' });
+  expect(lines.join()).toContain('42P01');
+  expect(lines.join()).not.toContain(VISIT);
+});
+
 describe('redisEventBudget', () => {
   const fake = (reply: unknown) => {
     const calls: unknown[][] = [];
@@ -215,17 +258,16 @@ describe('redisEventBudget', () => {
   };
   const now = Date.UTC(2026, 11, 12, 23, 59);
 
-  it('日ごとの鍵を数え上げ、鍵に期限を付ける。上限までは true', async () => {
+  it('日ごとの鍵を数え上げ、鍵に期限を付ける。何件目かを返す', async () => {
     const { redis, calls } = fake([
       [null, 2],
       [null, 1],
     ]);
-    expect(await redisEventBudget(redis, 2).take(now)).toBe(true);
+    expect(await redisEventBudget(redis, 2).take(now)).toBe(2);
     expect(calls).toEqual([
       ['incr', 'infra-supra:events:2026-12-12'],
       ['expire', 'infra-supra:events:2026-12-12', 172800],
     ]);
-    expect(await redisEventBudget(redis, 1).take(now)).toBe(false);
   });
 
   it('数えられないときは例外にする（上限なしで保存しない）', async () => {

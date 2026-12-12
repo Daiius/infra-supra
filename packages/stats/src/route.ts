@@ -24,6 +24,7 @@ import {
   STACKS,
   type ResultAxisId,
 } from 'game';
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
@@ -95,6 +96,18 @@ export function accessLog(log: (line: string) => void): MiddlewareHandler {
       `${c.req.method} ${c.req.path} ${c.res.status} ${Math.round(performance.now() - t0)}ms`,
     );
   };
+}
+
+/**
+ * ログに出すエラーの文。🔒 DB のエラーは文面に送られた値（params）が入るので、SQL の形と DB の符号だけにする
+ * （値をログに残すと、表から消した後も残る。D-262）。
+ */
+export function describeError(err: unknown): string {
+  if (err instanceof DrizzleQueryError) {
+    const code = (err.cause as { code?: unknown } | undefined)?.code;
+    return `DrizzleQueryError: ${typeof code === 'string' ? code : 'unknown'}: ${err.query}`;
+  }
+  return err instanceof Error ? (err.stack ?? err.name) : String(err);
 }
 
 const AXIS_IDS = RESULT_AXES.map((a) => a.id) as [
@@ -181,7 +194,7 @@ export function createApp({
     // 本文の JSON が壊れているときなど（Hono の HTTPException）は、その状態で同じ形のエラーにする
     if (err instanceof HTTPException && err.status < 500)
       return c.json({ error: 'invalid' as const }, 400);
-    console.error(err);
+    log(describeError(err));
     return c.json({ error: 'internal' as const }, 500);
   });
   app.use('*', accessLog(log));
@@ -240,8 +253,15 @@ export function createApp({
           if (!r.success) return c.json({ error: 'invalid' as const }, 400);
         }),
         async (c) => {
-          if (await events.budget.take(now()))
+          const { max } = events.budget;
+          const n = await events.budget.take(now());
+          if (n <= max)
             await events.repo.insert(eventRecordOf(c.req.valid('json')));
+          // 応答では分からないので、その日の初めの 1 回だけログに残す（減り方の数字を離脱と読み違えない）
+          else if (n === max + 1)
+            log(
+              `events: 1 日の上限 ${max} 件に達しました（UTC の翌日まで捨てます）`,
+            );
           return c.body(null, 204);
         },
       )
