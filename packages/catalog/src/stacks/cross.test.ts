@@ -122,6 +122,7 @@ const PAIRS_ADDED_STAGE2D = [
 const PAIRS_ADDED_ANALYSIS = [
   'aws × analysis × sakura',
   'aws-amplify-gen3 × analysis × sakura',
+  'aws-lambda-web × analysis × sakura',
   'aws-opennext × analysis × sakura',
   'cloudflare × analysis × sakura',
   'gcp × analysis × sakura',
@@ -138,6 +139,7 @@ const FN_HOSTS = {
   gcp: [
     'aws',
     'aws-amplify-gen3',
+    'aws-lambda-web',
     'aws-opennext',
     'cloudflare',
     'netlify',
@@ -147,6 +149,7 @@ const FN_HOSTS = {
   cloudflare: [
     'aws',
     'aws-amplify-gen3',
+    'aws-lambda-web',
     'aws-opennext',
     'gcp',
     'netlify',
@@ -156,6 +159,7 @@ const FN_HOSTS = {
   vercel: [
     'aws',
     'aws-amplify-gen3',
+    'aws-lambda-web',
     'aws-opennext',
     'cloudflare',
     'gcp',
@@ -173,13 +177,15 @@ const PAIRS_ADDED_ANALYSIS_FN = Object.entries(FN_HOSTS).flatMap(([p, hosts]) =>
  */
 const PAIRS_ADDED_ANALYSIS_MACHINE = [
   'aws-amplify-gen3 × analysis × aws',
+  'aws-lambda-web × analysis × aws',
   'aws-opennext × analysis × aws',
 ];
 /** Fargate・台で借りるマシンの部品の id（部品の順のまま）と差せる土台（同じ事業者の土台を除く）。 */
 const EXTRA_HOSTS = {
-  aws: 'aws-amplify-gen3,aws-opennext,cloudflare,gcp,netlify,sakura,vercel',
-  gcp: 'aws,aws-amplify-gen3,aws-opennext,cloudflare,netlify,sakura,vercel',
-  sakura: 'aws,aws-amplify-gen3,aws-opennext,cloudflare,gcp,netlify,vercel',
+  aws: 'aws-amplify-gen3,aws-lambda-web,aws-opennext,cloudflare,gcp,netlify,sakura,vercel',
+  gcp: 'aws,aws-amplify-gen3,aws-lambda-web,aws-opennext,cloudflare,netlify,sakura,vercel',
+  sakura:
+    'aws,aws-amplify-gen3,aws-lambda-web,aws-opennext,cloudflare,gcp,netlify,vercel',
 } as const;
 const EXTRA_COMPONENTS = [
   ...ANALYSIS_TASK_TARGETS.map((t) => ['aws', t] as const),
@@ -192,10 +198,10 @@ const EXTRA_COMPONENTS = [
 
 /** 移し替える前の、他の事業者の部品ごとの差せる土台とフレームワーク（部品の順のまま）。 */
 const COMPONENTS_BEFORE_RULES = [
-  'images cloudflare:cf-images → aws,aws-opennext,gcp,netlify,vercel',
-  'images cloudflare:cf-resize → aws,aws-opennext,gcp,netlify,vercel',
-  'images bunny:bunny-images → aws,aws-opennext,gcp,netlify,vercel',
-  'images bunny:bunny-resize → aws,aws-opennext,gcp,netlify,vercel',
+  'images cloudflare:cf-images → aws,aws-lambda-web,aws-opennext,gcp,netlify,vercel',
+  'images cloudflare:cf-resize → aws,aws-lambda-web,aws-opennext,gcp,netlify,vercel',
+  'images bunny:bunny-images → aws,aws-lambda-web,aws-opennext,gcp,netlify,vercel',
+  'images bunny:bunny-resize → aws,aws-lambda-web,aws-opennext,gcp,netlify,vercel',
   // 段 2c（D-114）で足した部品。S3 + CloudFront は土台ごとに書き方（OIDC・アクセスキー）の文が違うので別の選択肢
   'images cloudflare:cf-r2-origin → vercel [nextjs,vite-spa,astro]',
   'images aws:aws-s3-resize → vercel',
@@ -204,14 +210,14 @@ const COMPONENTS_BEFORE_RULES = [
   'frontCdn bunny:bunny → sakura',
   'api cloudflare:cf-workers → aws,netlify,vercel [vite-spa,nextjs-export]',
   'api aws:aws-lambda → cloudflare [vite-spa,nextjs-export]',
-  'api cloudflare:cf-workers-server → aws,aws-opennext,netlify,vercel [nextjs]',
+  'api cloudflare:cf-workers-server → aws,aws-lambda-web,aws-opennext,netlify,vercel [nextjs]',
   'api cloudflare:cf-workers-astro → netlify,sakura,vercel [astro]',
   // 段 2b（D-114）で Cloudflare（Hyperdrive 経由）を足した。土台ごとのつなぎ方の文が違うので別の選択肢
   'db neon:neon → cloudflare',
   'db neon:neon → netlify,vercel',
   // 段 2d（D-114）: 公開の口の規則で開いた土台（TCP で接続のプールへ）
-  'db neon:neon → aws,aws-opennext,gcp,sakura',
-  'db supabase:supabase → aws,aws-opennext,gcp,sakura',
+  'db neon:neon → aws,aws-lambda-web,aws-opennext,gcp,sakura',
+  'db supabase:supabase → aws,aws-lambda-web,aws-opennext,gcp,sakura',
   // 段 2（D-114）で足した部品。段 2b で Cloudflare（DynamoDB は直接・Aurora・RDS は Hyperdrive 経由）
   'db aws:dynamodb → cloudflare',
   'db aws:dynamodb → vercel',
@@ -227,14 +233,14 @@ const COMPONENTS_BEFORE_RULES = [
   'api sakura:sakura-vps-2gb → cloudflare [vite-spa,astro,nextjs-export]',
   'api sakura:sakura-vps-4gb → cloudflare [vite-spa,astro,nextjs-export]',
   'email aws:ses → cloudflare',
-  'email resend:resend-free → aws,aws-amplify-gen3,aws-opennext,cloudflare,gcp,netlify,sakura,vercel',
-  'email resend:resend-pro → aws,aws-amplify-gen3,aws-opennext,cloudflare,gcp,netlify,sakura,vercel',
-  'email resend:resend-pro-100k → aws,aws-amplify-gen3,aws-opennext,cloudflare,gcp,netlify,sakura,vercel',
+  'email resend:resend-free → aws,aws-amplify-gen3,aws-lambda-web,aws-opennext,cloudflare,gcp,netlify,sakura,vercel',
+  'email resend:resend-pro → aws,aws-amplify-gen3,aws-lambda-web,aws-opennext,cloudflare,gcp,netlify,sakura,vercel',
+  'email resend:resend-pro-100k → aws,aws-amplify-gen3,aws-lambda-web,aws-opennext,cloudflare,gcp,netlify,sakura,vercel',
   // 解析の worker（D-235）
-  'analysis sakura:worker-vps-2gb → aws,aws-amplify-gen3,aws-opennext,cloudflare,gcp,netlify,vercel',
-  'analysis sakura:hybrid-worker-vps-2gb → aws,aws-amplify-gen3,aws-opennext,cloudflare,gcp,netlify,vercel',
-  'analysis sakura:worker-vps-4gb → aws,aws-amplify-gen3,aws-opennext,cloudflare,gcp,netlify,vercel',
-  'analysis sakura:hybrid-worker-vps-4gb → aws,aws-amplify-gen3,aws-opennext,cloudflare,gcp,netlify,vercel',
+  'analysis sakura:worker-vps-2gb → aws,aws-amplify-gen3,aws-lambda-web,aws-opennext,cloudflare,gcp,netlify,vercel',
+  'analysis sakura:hybrid-worker-vps-2gb → aws,aws-amplify-gen3,aws-lambda-web,aws-opennext,cloudflare,gcp,netlify,vercel',
+  'analysis sakura:worker-vps-4gb → aws,aws-amplify-gen3,aws-lambda-web,aws-opennext,cloudflare,gcp,netlify,vercel',
+  'analysis sakura:hybrid-worker-vps-4gb → aws,aws-amplify-gen3,aws-lambda-web,aws-opennext,cloudflare,gcp,netlify,vercel',
   // 解析の別の事業者のサーバーレスと、その併用（D-245）
   ...Object.entries(FN_HOSTS).flatMap(([p, hosts]) => {
     const id = {
@@ -252,7 +258,16 @@ const COMPONENTS_BEFORE_RULES = [
 ];
 
 /** Amplify Gen 3（D-256）の土台に開いた、解析の外の組（送信のサービスはどの土台からも同じ形で呼ぶ）。 */
-const PAIRS_ADDED_GEN3 = ['aws-amplify-gen3 × email × resend'];
+const PAIRS_ADDED_GEN3 = [
+  'aws-amplify-gen3 × email × resend',
+  // Lambda Web Functions（D-259）
+  'aws-lambda-web × email × resend',
+  'aws-lambda-web × api × cloudflare',
+  'aws-lambda-web × db × neon',
+  'aws-lambda-web × db × supabase',
+  'aws-lambda-web × images × bunny',
+  'aws-lambda-web × images × cloudflare',
+];
 
 /** 他の事業者の部品（土台の事業者と違う土台に差せるもの）。 */
 const crossOptions = () =>

@@ -169,7 +169,10 @@ describe('構成', () => {
           ? [ANALYSIS_FN_NODE_ID, ...api.slice(api.indexOf('ssr') + 1)]
           : def.platform === 'aws-amplify-gen3'
             ? [ANALYSIS_FN_NODE_ID, ...api.slice(api.indexOf('fn') + 1)]
-            : api;
+            : // Web Functions は HTTP の応答を返す型なので、同じく別の Lambda（D-259）
+              def.platform === 'aws-lambda-web'
+              ? [ANALYSIS_FN_NODE_ID, ...api.slice(api.indexOf('web') + 1)]
+              : api;
       expect(
         composeStack(def, { analysis: 'same' }).routes['api-async'],
         def.id,

@@ -16,6 +16,11 @@ export const LAMBDA_LOG_KB_PER_INVOCATION = 0.5;
  * LogEntry の大きさで数える。
  */
 export const CLOUD_RUN_LOG_KB_PER_REQUEST = 1.5;
+/**
+ * Lambda Web Functions の 1 件のログ（KB）。リクエストごとのシステムのログは既定の水準では出ない（platform.requestComplete は DEBUG）ので、
+ * アプリのアクセスログ 1 行だけ（Lambda と同じ約 0.2 KB）。環境ごとに 1 分に 1 行の要約は数えない（D-259）。
+ */
+export const LAMBDA_WEB_LOG_KB_PER_REQUEST = 0.2;
 /** Workers Logs の 1 回の実行の件数。呼び出しのログ 1 件 + console.log 1 件（公式の料金の例も 1 リクエスト 2 件）。 */
 export const WORKERS_LOG_EVENTS_PER_INVOCATION = 2;
 /**
@@ -56,6 +61,10 @@ const LOG_PROFILES: Record<
       },
     ]),
   ),
+  'aws:lambda-web': {
+    logs: { kbPerInvocation: LAMBDA_WEB_LOG_KB_PER_REQUEST },
+    meters: { 'log-gb': 'logs' },
+  },
   'gcp:cloud-run': {
     logs: { kbPerInvocation: CLOUD_RUN_LOG_KB_PER_REQUEST },
     meters: { 'log-gb': 'logs' },

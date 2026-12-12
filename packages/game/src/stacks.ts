@@ -182,6 +182,7 @@ const API_PLACEMENT_NAME: Readonly<Record<string, string>> = {
 const NEXT_HOST_NAME: Readonly<Record<string, string>> = {
   'aws-amplify': 'AWS Amplify の Next.js',
   'aws-opennext': 'AWS の OpenNext',
+  'aws-lambda-web': 'AWS Lambda Web Functions の Next.js',
 };
 
 /**

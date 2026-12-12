@@ -22,6 +22,8 @@ export const REALTIME_OPTION: Partial<Record<Platform, string>> = {
   aws: 'api-gateway-websocket',
   // Amplify Gen 3 の Data API に購読は無いので、同じアカウントの API Gateway をつなぐ（D-256）
   'aws-amplify-gen3': 'api-gateway-websocket',
+  // Web Functions は WebSocket に対応しない（D-259）
+  'aws-lambda-web': 'api-gateway-websocket',
 };
 
 /**
@@ -102,6 +104,7 @@ export function realtimeSession(
       };
     case 'aws':
     case 'aws-amplify-gen3':
+    case 'aws-lambda-web':
       return {
         option,
         state: 'external',
@@ -120,17 +123,24 @@ const NONE_NOTE = 'リアルタイムの機能を持ちません';
 
 /** 部品「リアルタイム」の Cloudflare 以外の選択肢（どれも optIn）。 */
 export const REALTIME_COMPONENTS: readonly ComponentOption[] = [
-  ...(['vercel', 'sakura', 'gcp', 'aws', 'aws-amplify-gen3'] as const).map(
-    (platform): ComponentOption => ({
-      id: 'none',
-      slot: 'realtime',
-      platform,
-      label: 'なし',
-      note: NONE_NOTE,
-      premiseRefs: [],
-      optIn: true,
-    }),
-  ),
+  ...(
+    [
+      'vercel',
+      'sakura',
+      'gcp',
+      'aws',
+      'aws-amplify-gen3',
+      'aws-lambda-web',
+    ] as const
+  ).map((platform): ComponentOption => ({
+    id: 'none',
+    slot: 'realtime',
+    platform,
+    label: 'なし',
+    note: NONE_NOTE,
+    premiseRefs: [],
+    optIn: true,
+  })),
   {
     id: 'functions-websocket',
     slot: 'realtime',
@@ -173,7 +183,7 @@ export const REALTIME_COMPONENTS: readonly ComponentOption[] = [
     premiseRefs: ['fact:gcp:cloud-run:websocket-', 'pool:gcp:run-free-'],
     optIn: true,
   },
-  ...(['aws', 'aws-amplify-gen3'] as const).map(
+  ...(['aws', 'aws-amplify-gen3', 'aws-lambda-web'] as const).map(
     (platform): ComponentOption => ({
       id: 'api-gateway-websocket',
       slot: 'realtime',
@@ -310,7 +320,8 @@ export function applyRealtime(
       return withRoutes(arch, nodes, ['run']);
     }
     case 'aws':
-    case 'aws-amplify-gen3': {
+    case 'aws-amplify-gen3':
+    case 'aws-lambda-web': {
       const gateway: ArchNodeIn = {
         id: 'apigw-ws',
         role: 'compute',

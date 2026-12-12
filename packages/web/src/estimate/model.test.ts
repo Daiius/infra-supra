@@ -338,7 +338,10 @@ describe('compareStacks', () => {
     const cur = rows.find((r) => r.current)!;
     expect(cur.totalUsd).toBeCloseTo(runEstimate(i).totalUsd, 9);
     const astro = compareStacks(normalizeInput({ framework: 'astro' }));
-    expect(astro.some((r) => r.stack.startsWith('aws'))).toBe(false);
+    // Astro は Amplify に載らず、AWS では Lambda Web Functions だけ（D-259）
+    expect(
+      astro.filter((r) => r.stack.startsWith('aws')).map((r) => r.stack),
+    ).toEqual(['aws-lambda-web']);
     // Next.js の静的書き出し（D-80）: AWS は S3 + CloudFront に載り、OpenNext は使わない。Vercel・VPS の画像は投稿のときに縮める
     const ex = compareStacks(normalizeInput({ framework: 'nextjs-export' }));
     expect(ex.some((r) => r.stack === 'aws-amplify')).toBe(true);
@@ -726,7 +729,7 @@ describe('費用の曲線（D-74）', () => {
     expect(ids).toEqual(
       [...ids].sort((a, b) => order.indexOf(a) - order.indexOf(b)),
     );
-    // Astro は AWS に載せられないので出さない
+    // Astro は Amplify Hosting に載せられないので出さない
     expect(
       curveStacks(compareStacks(normalizeInput({ framework: 'astro' }))),
     ).not.toContain('aws-amplify');
@@ -746,7 +749,7 @@ describe('費用の曲線（D-74）', () => {
     // 同じ事業者の中で形（variant）が重ならない
     const keys = c.map((s) => `${s.provider}:${s.variant}`);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(Math.max(...c.map((s) => s.variant))).toBeLessThan(4);
+    expect(Math.max(...c.map((s) => s.variant))).toBeLessThan(5);
     expect(curveColorSlot('aws-amplify-gen3')).toBe(curveColorSlot('aws'));
   });
 });

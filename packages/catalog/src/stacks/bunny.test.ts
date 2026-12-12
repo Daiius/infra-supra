@@ -15,7 +15,7 @@ const bunnyTotal = (r: ReturnType<typeof estimate>) =>
     .reduce((a, l) => a + (l.amount ?? 0), 0);
 
 describe('Bunny の組（接続の規則から導く。D-114）', () => {
-  it('画像は Vercel・AWS・OpenNext・Netlify・Google Cloud、前段の CDN は Amplify・VPS', () => {
+  it('画像は Vercel・AWS・OpenNext・Lambda Web Functions・Netlify・Google Cloud、前段の CDN は Amplify・VPS', () => {
     const hosts = (slot: string) =>
       [
         ...new Set(
@@ -25,7 +25,14 @@ describe('Bunny の組（接続の規則から導く。D-114）', () => {
         ),
       ].sort();
     expect(hosts('images')).toEqual(
-      ['aws', 'aws-opennext', 'gcp', 'netlify', 'vercel'].sort(),
+      [
+        'aws',
+        'aws-lambda-web',
+        'aws-opennext',
+        'gcp',
+        'netlify',
+        'vercel',
+      ].sort(),
     );
     expect(hosts('frontCdn')).toEqual(['aws', 'sakura']);
     // Amplify の前段は Next.js だけ（SPA は最初から CloudFront）、VPS はすべてのフレームワーク

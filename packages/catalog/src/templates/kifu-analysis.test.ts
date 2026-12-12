@@ -225,6 +225,8 @@ describe('棋譜解析の解析 1 件と、置き場の 1 件の上限（D-234�
         'amplify-gen3-pro',
         'amplify-gen3-pro-plus',
         'aws-amplify',
+        // Web Functions は 1 リクエスト 15 分まで（解析の置き場を選ぶと別の Lambda に出る。D-259）
+        'aws-lambda-web',
         'cloudflare-vinext-free',
         'cloudflare-vinext-paid',
         'netlify-supabase-free',

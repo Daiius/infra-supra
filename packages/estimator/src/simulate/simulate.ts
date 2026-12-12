@@ -849,6 +849,7 @@ export function simulateResources(
     const u = nodes[n.id]!;
     const acc = hostAcc.get(n.id)!;
     let activeHours = 0;
+    let residentHours = 0;
     let idleHours = 0;
     let cold = 0;
     for (const b of workload.timeBuckets) {
@@ -866,13 +867,19 @@ export function simulateResources(
           (acc.cpuMs * b.share) / 1000 / s / c.vcpu,
         ) / (c.targetUtilization ?? 1);
       activeHours += active * b.hours;
+      // 環境が残っている時間（D-259）: 処理の時間に、仕事の無い環境を残す秒数を足した間に 1 件以上が重なる割合。処理中の数より少なくはならない
+      const keep = ((acc.requests * b.share) / s) * c.idleKeepSeconds;
+      residentHours +=
+        (c.memoryWhileIdle
+          ? Math.max(active, -Math.expm1(-(x + keep)))
+          : active) * b.hours;
       idleHours += Math.max(0, c.minInstances - active) * b.hours;
       // 届いたリクエストのうち、直前の idleKeepSeconds に 1 件も届いていない（インスタンスが無い）割合。区間の件数の割合で重みづけ
       cold +=
         b.share * Math.exp(-((acc.requests * b.share) / s) * c.idleKeepSeconds);
     }
     add(u, 'cpu-hours', activeHours * c.vcpu);
-    add(u, 'memory-gb-hours', activeHours * c.memoryGB);
+    add(u, 'memory-gb-hours', residentHours * c.memoryGB);
     add(u, 'idle-cpu-hours', idleHours * c.vcpu);
     add(u, 'idle-memory-gb-hours', idleHours * c.memoryGB);
     u.activeInstanceShare = activeHours / HOURS_PER_MONTH;

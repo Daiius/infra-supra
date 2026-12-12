@@ -23,7 +23,8 @@ const months = (s: GameState, n: number): GameState => {
 
 describe('Amplify Gen 3', () => {
   it('添字は末尾に足す（保存の stackIndex を変えない）', () => {
-    expect(STACKS.slice(-3).map((s) => s.id)).toEqual([
+    // 後ろに Lambda Web Functions（D-259）が続く
+    expect(STACKS.slice(12, 15).map((s) => s.id)).toEqual([
       'amplify-gen3-basic',
       'amplify-gen3-pro',
       'amplify-gen3-pro-plus',

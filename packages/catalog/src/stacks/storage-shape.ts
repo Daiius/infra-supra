@@ -31,6 +31,7 @@ const PLATFORMS: readonly Platform[] = [
   'netlify',
   'gcp',
   'aws-amplify-gen3',
+  'aws-lambda-web',
 ];
 
 /** 部品「保存の形」の選択肢（どの土台でも 2 つ）。 */

@@ -34,7 +34,8 @@ describe('ドメインと DNS（D-96）', () => {
       const want =
         d.platform === 'aws' ||
         d.platform === 'aws-opennext' ||
-        d.platform === 'aws-amplify-gen3'
+        d.platform === 'aws-amplify-gen3' ||
+        d.platform === 'aws-lambda-web'
           ? 'aws/route53'
           : d.platform === 'gcp'
             ? 'gcp/cloud-dns'

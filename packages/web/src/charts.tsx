@@ -843,7 +843,8 @@ export function Sparkline({
 
 // ---- PV ごとの月額の折れ線（見積の費用の曲線。D-74。通常 / 対数の軸は D-179）----
 
-export type MarkShape = 'circle' | 'square' | 'diamond' | 'triangle';
+export type MarkShape =
+  'circle' | 'square' | 'diamond' | 'triangle' | 'triangle-down';
 
 export type CurveChartSeries = {
   id: string;
@@ -893,6 +894,13 @@ function MarkGlyph({
     return (
       <path
         d={`M${x},${y - 5.5}L${x + 5.5},${y + 4.5}L${x - 5.5},${y + 4.5}Z`}
+        {...ring}
+      />
+    );
+  if (shape === 'triangle-down')
+    return (
+      <path
+        d={`M${x},${y + 5.5}L${x + 5.5},${y - 4.5}L${x - 5.5},${y - 4.5}Z`}
         {...ring}
       />
     );

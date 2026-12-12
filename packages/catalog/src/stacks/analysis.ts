@@ -377,6 +377,7 @@ const RUNTIME: Record<Platform, string> = {
   netlify: 'Netlify のバックグラウンド関数',
   gcp: 'Cloud Run',
   'aws-amplify-gen3': '同じアカウントの Lambda（Amplify の関数とは別の関数）',
+  'aws-lambda-web': '同じアカウントの Lambda（Web Functions とは別の関数）',
 };
 
 /** 構成ごとの「アプリと同じ実行環境」の選択肢の名前（具体的なサービスの名前で見せる）。 */
@@ -389,6 +390,7 @@ const SERVICE: Record<Platform, string> = {
   netlify: 'Netlify Background Functions',
   gcp: 'Cloud Run',
   'aws-amplify-gen3': 'AWS Lambda',
+  'aws-lambda-web': 'AWS Lambda',
 };
 
 const PLATFORMS = Object.keys(RUNTIME) as Platform[];
@@ -396,7 +398,7 @@ const PLATFORMS = Object.keys(RUNTIME) as Platform[];
 const sameNote = (p: Platform) =>
   p === 'sakura'
     ? '解析を同じ VPS の別のプロセスで動かします。月額は変わりませんが、解析の CPU がアプリと同じ VPS の使用率に入り、混むとページも解析も遅くなります'
-    : `解析を${RUNTIME[p]}で動かします（${p === 'aws' || p === 'aws-amplify-gen3' ? 'Amplify の SSR はキューから起こせないので、同じアカウントに別の関数を置きます' : '今のアプリと同じ所'}）。使った分だけ払う従量で、件数が増えても並べて動きますが、1 件の CPU・時間の上限（事業者ごと）に当たると止まります`;
+    : `解析を${RUNTIME[p]}で動かします（${p === 'aws' || p === 'aws-amplify-gen3' ? 'Amplify の SSR はキューから起こせないので、同じアカウントに別の関数を置きます' : p === 'aws-lambda-web' ? 'Web Functions は HTTP の応答を返す型なので、同じアカウントに別の関数を置きます' : '今のアプリと同じ所'}）。使った分だけ払う従量で、件数が増えても並べて動きますが、1 件の CPU・時間の上限（事業者ごと）に当たると止まります`;
 
 const CLIENT_NOTE =
   '解析のエンジンと軽い評価関数をブラウザに配り（WebAssembly）、利用者の端末で解析します。サーバーの解析の CPU は 0 になり、代わりに配るファイル（大きさはゲーム上の仮定）の転送が増えます。' +
@@ -598,7 +600,9 @@ const fnHosts = (o: ComponentOption): ComponentOption => ({
     (h) =>
       !(
         o.platform === 'aws' &&
-        (h === 'aws-opennext' || h === 'aws-amplify-gen3')
+        (h === 'aws-opennext' ||
+          h === 'aws-amplify-gen3' ||
+          h === 'aws-lambda-web')
       ),
   ),
 });
@@ -856,6 +860,9 @@ export const ANALYSIS_FN_NODE_ID = 'analysis-fn';
  */
 function asyncComputeFor(n: ArchNodeIn): ArchNodeIn | undefined {
   const c = n.config;
+  // Web Functions は HTTP の応答を返す型で、キューからの処理はイベントの関数を使うよう公式が勧める（D-259）
+  if (n.billing?.provider === 'aws' && n.billing.planId === 'lambda-web')
+    return analysisLambda(n.billing.accountId);
   if (
     c.kind !== 'function' ||
     n.billing?.provider !== 'aws' ||

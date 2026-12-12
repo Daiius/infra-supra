@@ -1710,3 +1710,76 @@ Hosting の料金・制限（$0.15/GB・SSR $0.30 / 100 万・$0.20 / GB 時間�
 ### 27.6 確かめられなかったこと
 
 稼働率の SLA・起きている間の BCU の下限・メモリの量り方と同時の処理・ビルドのマシン・Data API の要求が CDN のリクエストに入るか・定額のプランにかかる日本の消費税の扱い（AWS の他のサービスと同じとみなす）・Next.js の PPR / Cache Components と Astro の Server Islands が載るか（未確認の扱いで選ばせない）。
+
+## 28. Lambda Web Functions（2026-12-12 取得・D-259）
+
+2026-10-12 に発表された Lambda の新しい型。イベントを受ける関数（今までの Lambda。公式の呼び名は Event Functions）と違い、**普通の HTTP サーバーをそのまま動かす**。東京でも使える。
+AWS の 3 つ目の構成（事業者の id は `aws-lambda-web`。従量・プランは 1 つ）として、CloudFront + Web Functions + S3 + DB を組む。
+
+### 28.1 料金（東京）
+
+| 項目 | 単価 | 数え方 |
+|---|---|---|
+| CPU | $0.0000322421 / vCPU 秒 | 使った分だけ（DB を待つ間はほとんどかからない） |
+| メモリ | $0.0000042688 / GB 秒 | 使っている量 × 環境が残っている時間（**リクエストの合間も**） |
+| リクエスト | $0.30 / 100 万 | — |
+| 転送 | AWS の標準の転送料金 | CloudFront への転送は無料。外の事業者へは $0.114 / GB（§13 の Lambda と同じ項目） |
+
+- 出典: [料金ページ](https://aws.amazon.com/lambda/pricing/)（Web Functions の節）・Price List API（AWSLambda・ap-northeast-1・2026-12-10 版）。
+- 無料枠は入れない。100 万リクエスト・40 万 GB 秒は料金ページの Event Functions の節にだけあり、Web Functions に当たるとは書かれていない。
+
+### 28.2 制限と性質
+
+- 1 つの環境は 2 vCPU・2 GB（Arm64・Node.js 24）で、同時に 1〜128 件（既定 64）を処理する。アクセスが無ければ環境は 0 になる。最小の台数の設定は無い。
+- 1 リクエストは既定 30 秒・最長 15 分。WebSocket は使えない。
+- 口に独自ドメインを付けられないので、CloudFront を前に置く。
+- VPC の中の DB（RDS・Aurora）へは egress network connector でつなぐ。DynamoDB・Aurora DSQL・外の事業者の DB は公開の口なので要らない。
+- 出典: 公式の開発者ガイド（[スケール](https://docs.aws.amazon.com/lambda/latest/dg/web-functions-scaling.html)・[ネットワーク](https://docs.aws.amazon.com/lambda/latest/dg/web-functions-networking.html)・[設定](https://docs.aws.amazon.com/lambda/latest/dg/web-functions-configuration.html)・[環境の寿命](https://docs.aws.amazon.com/lambda/latest/dg/web-functions-env-lifecycle.html)）。
+
+### 28.3 組み方
+
+| フレームワーク | 形 |
+|---|---|
+| Next.js | standalone のサーバーを Web Functions で動かす。静的なファイルは S3。ISR のページは CloudFront が `s-maxage` の間だけ返す（On-demand revalidation は届かない） |
+| Astro | `@astrojs/node` のサーバーを Web Functions で動かす。記事は CloudFront にキャッシュさせる |
+| SPA・Next.js の静的書き出し | S3 + CloudFront で配り、同じ CloudFront が `/api` を Web Functions に渡す。**API Gateway は要らない** |
+
+- 部品は AWS の構成と同じもの（DB 5 種・CloudFront の料金のプラン・縮めて置く画像）に、関数の中での画像の変換（next/image・sharp）を足した。既定は DynamoDB・縮めて置く画像（Amplify Hosting の既定と同じ）。
+- 他の事業者の部品は Neon・Supabase・Cloudflare と Bunny の画像・Cloudflare Workers の API（Next.js）を開いた。つなぎ方は Amplify Hosting・OpenNext と同じ。
+- 解析の置き場（棋譜解析）は、同じアカウントのイベントの Lambda で動かす。リアルタイムは API Gateway の WebSocket API を使う。
+- ゲームの維持の工数は Cloud Run と同じ小さな値（CloudFront・S3 とつなぐ分。ゲーム上の仮定）。
+
+### 28.4 仮定
+
+| 事項 | 値 | 根拠・ほかの読み |
+|---|---|---|
+| 使うメモリ | SSR 0.5 GB・API 0.3 GB | 公式の料金の例の値。実際はアプリしだい |
+| 仕事の無い環境が残る時間 | 15 分 | 公式に記載なし。Cloud Run と同じ値を置いた |
+| 環境の数 | 重なりの平均から出す（§3.3.1 の式。[prd/04](./04-resource-simulation.md)） | 実際は需要より先に余裕分を増やすので、メモリは低めの側 |
+| 画像の変換 | 1 回 150 ms | OpenNext・Cloud Run と同じ |
+
+残る時間の仮定は小さな規模でだけ効く（記事コミュニティ・Next.js・既定の部品。月額の合計 USD）:
+
+| PV | 1 分 | 5 分 | **15 分** | 30 分 |
+|---|---|---|---|---|
+| 3,000 | 2.65 | 4.53 | **6.35** | 7.05 |
+| 3 万 | 5.80 | 7.40 | **7.62** | 7.63 |
+| 30 万 | 8.38 | 8.44 | **8.44** | 8.44 |
+
+### 28.5 効き方（記事コミュニティ・Next.js・既定の部品・月額 USD）
+
+| PV | Amplify Hosting | Cloud Run | Lambda Web Functions |
+|---|---|---|---|
+| 3,000 | 2.02 | 1.60 | 6.35 |
+| 3 万 | 2.79 | 2.42 | 7.62 |
+| 30 万 | 10.41 | 23.64 | 8.44 |
+| 100 万 | 29.77 | 79.82 | 10.45 |
+| 300 万 | 153.11 | 247.26 | 147.55 |
+| 1,000 万 | 804.99 | 829.49 | 773.71 |
+
+- **ゼロになるのは本当にアクセスが無いときだけ。** 閲覧がぽつぽつ続くと環境が 1 つ残り、メモリだけで月 約 $5.6 になる。ごく小さな規模では Amplify・Cloud Run より高い。
+- 30 万〜100 万 PV で差が開く。CPU を使った分だけで払い、1 つの環境が多くの件数をさばくため。300 万 PV からは CloudFront の無料の 1 TB を超えた転送が費用の大半になり、差が縮む。
+
+### 28.6 確かめられなかったこと
+
+無料枠が当たるか・仕事の無い環境が残る時間・先に増やす余裕分の量・VPC の connector を通る転送の量（同じリージョンの中の転送の料金がかかるが数えていない）・Compute Savings Plans が効くか（確約の部品には入れていない）。

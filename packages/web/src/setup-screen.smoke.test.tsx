@@ -93,6 +93,7 @@ describe('ゲームモードの画面', () => {
     expect(chipTexts('[data-product-chips]')).toEqual([
       'Amplify Hosting',
       'Amplify Gen 3',
+      'Lambda Web Functions',
     ]);
     expect(plans()).toHaveLength(1);
     fireEvent.click(

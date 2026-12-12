@@ -15,7 +15,8 @@ const ENGINE_PACKAGES = ['estimator', 'catalog', 'game'];
 
 /** 今ある超越関数の箇所（ファイル → 数）。 */
 const KNOWN_TRANSCENDENTAL: Record<string, number> = {
-  'estimator/src/simulate/simulate.ts': 5,
+  // 6 つ目は環境が残っている時間（D-259。月の費用に効くが、ほかと同じく照合の相対の幅で吸収する）
+  'estimator/src/simulate/simulate.ts': 6,
   'estimator/src/workload/popularity.ts': 4,
   'estimator/src/workload/resolve.ts': 1,
   'game/src/trends.ts': 3,

@@ -30,6 +30,8 @@ export const STACK_FLAVOR: Readonly<Record<string, string>> = {
     '月額ひとつにホスティング・データベース・ログインが入り、人数で増えません。配った量で請求が増えることもありません',
   'amplify-gen3-pro-plus':
     '同じ月額制の上のプラン。配信の枠が大きく広がり、データベースもより大きく動けます',
+  'aws-lambda-web':
+    '普通の Web サーバーをそのまま大手のクラウドの関数に載せます。待っている間の計算はほぼ無料で、アクセスが無ければ止まります',
   'netlify-supabase-free':
     '静的なサイトの老舗のホスティングの無料プラン。毎月のクレジットの中なら請求は来ず、データベースも無料で始められます',
   'netlify-supabase-personal':
@@ -241,6 +243,17 @@ const BASE_COMPONENT_FLAVOR: Readonly<Record<string, string>> = {
     '応答にキャッシュの指定を足すだけで、ヒットは CDN が返し関数が起動しません',
   'aws:ogp:none':
     '全ページで同じカードを出します。シェルは CDN から静的なまま配れます',
+  // Lambda Web Functions（D-259）。AWS と同じ部品（DB・CDN のプラン・画像など）の文は COMPONENT_FLAVOR で写す
+  'aws-lambda-web:api:same':
+    'アプリと同じサーバーの中で API を返すので、置き場も設定もひとつで済みます',
+  'aws-lambda-web:isrCache:default':
+    'ページは CDN から返り、外れてもサーバーの手元のキャッシュから返せます',
+  'aws-lambda-web:isrCache:none':
+    '毎回サーバーで描くので、ページはいつも最新です。キャッシュの仕組みを気にしなくて済みます',
+  'aws-lambda-web:images:default':
+    '画像の部品がそのまま使え、変換は自分のサーバーの中で行います',
+  'aws-lambda-web:apiCache:cdn':
+    '応答にキャッシュの指定を足すだけで、ヒットは CDN が返しサーバーまで届きません',
   // DB（D-77）。Vercel・Netlify は Supabase が既定、Neon は他の事業者の部品
   'vercel:db:supabase':
     '認証やストレージまで揃う人気の Postgres。決まった月額で、サーバーが常に動いています',
@@ -341,12 +354,21 @@ const EXTRA_ANALYSIS_FLAVOR: Record<string, string> = Object.fromEntries(
   ]),
 );
 
+/** AWS の構成と同じ部品（Lambda Web Functions の構成。D-259）。 */
+const SHARED_WITH_LAMBDA_WEB =
+  /^aws:(db|cdnPlan|ogp|files|realtime):|^aws:images:(none|resize)$|^aws:apiCache:none$/;
+
 export const COMPONENT_FLAVOR: Readonly<Record<string, string>> = {
   ...BASE_COMPONENT_FLAVOR,
   ...Object.fromEntries(
     Object.entries(BASE_COMPONENT_FLAVOR)
       .filter(([k]) => SHARED_WITH_OPENNEXT.test(k))
       .map(([k, v]) => [k.replace(/^aws:/, 'aws-opennext:'), v]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(BASE_COMPONENT_FLAVOR)
+      .filter(([k]) => SHARED_WITH_LAMBDA_WEB.test(k))
+      .map(([k, v]) => [k.replace(/^aws:/, 'aws-lambda-web:'), v]),
   ),
   'aws-opennext:isrCache:default':
     'ページは CDN から返し、更新したページだけをすぐ作り直せます。仕組みは自分で組みます',
@@ -400,6 +422,7 @@ export const COMPONENT_FLAVOR: Readonly<Record<string, string>> = {
       'netlify',
       'gcp',
       'aws-amplify-gen3',
+      'aws-lambda-web',
     ].flatMap((p) => [
       [
         `${p}:dbBackup:default`,
@@ -428,6 +451,8 @@ export const COMPONENT_FLAVOR: Readonly<Record<string, string>> = {
     '大手のクラウドの送信のサービスで、送った通数だけの支払い。月額はありません',
   'gcp:email:default':
     '大手のクラウドの送信のサービスで、送った通数だけの支払い。月額はありません',
+  'aws-lambda-web:email:default':
+    '大手のクラウドの送信のサービスで、送った通数だけの支払い。月額はありません',
   'aws-amplify-gen3:email:default':
     '大手のクラウドの送信のサービスで、送った通数だけの支払い。月額はありません',
   'sakura:email:default':
@@ -451,6 +476,7 @@ export const COMPONENT_FLAVOR: Readonly<Record<string, string>> = {
       'netlify',
       'gcp',
       'aws-amplify-gen3',
+      'aws-lambda-web',
     ].flatMap((p) => [
       [
         `${p}:analysis:same`,
@@ -477,6 +503,7 @@ export const COMPONENT_FLAVOR: Readonly<Record<string, string>> = {
       'netlify',
       'gcp',
       'aws-amplify-gen3',
+      'aws-lambda-web',
     ].flatMap((p) => [
       [
         `${p}:storage:per-move`,

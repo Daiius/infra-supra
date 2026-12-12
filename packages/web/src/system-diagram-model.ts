@@ -673,7 +673,10 @@ function nodeView(
     caption:
       kind === 'isr-store'
         ? termName(framework, 'pageCacheStore', KIND_CAPTION[kind]!)
-        : (KIND_CAPTION[kind] ?? kind),
+        : // Lambda Web Functions は計算の型を container で表すが、コンテナではなく関数（D-259）
+          n.billing?.planId === 'lambda-web'
+          ? KIND_CAPTION.function!
+          : (KIND_CAPTION[kind] ?? kind),
     compute: isComputeKind(kind),
     billed: n.billing !== undefined,
     group,

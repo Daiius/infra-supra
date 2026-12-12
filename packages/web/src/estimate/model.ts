@@ -1376,11 +1376,13 @@ export function curveStacks(rows: readonly ComparisonRow[]): string[] {
 }
 
 /**
- * 色を分ける単位の会社。AWS の構成（Amplify Hosting・OpenNext・Amplify Gen 3）は同じ会社なので同じ色にし、形（variant）で分ける
- * （事業者が 7 つになり 6 色の枠を超えたため。D-88）。形は隠していない構成だけで数える（4 つまで。D-256）。
+ * 色を分ける単位の会社。AWS の構成（Amplify Hosting・OpenNext・Amplify Gen 3・Lambda Web Functions）は同じ会社なので同じ色にし、形（variant）で分ける
+ * （事業者が 7 つになり 6 色の枠を超えたため。D-88）。形は隠していない構成だけで数える（estimate-mode.tsx の SHAPES の 5 つまで。D-256・D-259）。
  */
 const vendorOf = (provider: string): string =>
-  provider === 'aws-opennext' || provider === 'aws-amplify-gen3'
+  provider === 'aws-opennext' ||
+  provider === 'aws-amplify-gen3' ||
+  provider === 'aws-lambda-web'
     ? 'aws'
     : provider;
 

@@ -38,6 +38,12 @@ import {
   AMPLIFY_GEN3_STACK_DEFS,
   composeAmplifyGen3,
 } from './amplify-gen3.ts';
+import {
+  composeLambdaWeb,
+  LAMBDA_WEB_COMPONENTS,
+  LAMBDA_WEB_DEFAULT_CHOICES,
+  LAMBDA_WEB_STACK_DEFS,
+} from './lambda-web.ts';
 import { withBackups } from './backups.ts';
 import { CROSS_DB } from './cross-db.ts';
 import { withDomain } from './domain.ts';
@@ -76,7 +82,8 @@ export type Platform =
   | 'aws-opennext'
   | 'netlify'
   | 'gcp'
-  | 'aws-amplify-gen3';
+  | 'aws-amplify-gen3'
+  | 'aws-lambda-web';
 /**
  * 部品の事業者（土台の事業者に加えて、部品だけを出す事業者。Neon は DB の部品だけ・D-77、Resend はメール送信の部品だけ・D-95、
  * Bunny は画像の配信と前段の CDN の部品だけ・D-98、Supabase は Vercel・Netlify・Cloudflare 以外の土台の DB の部品・D-114 段 2d）。
@@ -110,7 +117,7 @@ export type StackDef = {
   name: string;
   /** 自分で組む構成（OpenNext など。ゲームでは維持の工数がかかる。D-63）。 */
   assembled?: boolean;
-  /** コンテナで動かすマネージドの構成（Cloud Run。ゲームでは小さな維持の工数がかかる。D-88）。 */
+  /** コンテナや HTTP サーバーを自分で CDN とつなぐマネージドの構成（Cloud Run・Lambda Web Functions。ゲームでは小さな維持の工数がかかる。D-88・D-259）。 */
   containerized?: boolean;
 };
 
@@ -162,6 +169,8 @@ export const STACK_DEFS: readonly StackDef[] = [
   ...GCP_STACK_DEFS,
   // Amplify Gen 3（D-256）。構成は stacks/amplify-gen3.ts
   ...AMPLIFY_GEN3_STACK_DEFS,
+  // Lambda Web Functions（D-259）。構成は stacks/lambda-web.ts
+  ...LAMBDA_WEB_STACK_DEFS,
 ];
 
 /**
@@ -806,6 +815,11 @@ const BACKUP_NOTES: Record<Platform, { default: string; pitr: string }> = {
       'DynamoDB と Aurora DSQL の PITR は無効、Aurora は保持 1 日、RDS は保持 7 日です（DB の容量までは無料）',
     pitr: 'DynamoDB の PITR（テーブルの大きさに $0.228 / GB 月）・Aurora DSQL の PITR（7 日・DB の大きさと変更のログに $0.12 / GB 月）を有効にし、Aurora は保持 7 日・RDS は 35 日に延ばします（DB の大きさを超えた分に課金）',
   },
+  'aws-lambda-web': {
+    default:
+      'DynamoDB と Aurora DSQL の PITR は無効、Aurora は保持 1 日、RDS は保持 7 日です（DB の容量までは無料）',
+    pitr: 'DynamoDB の PITR（テーブルの大きさに $0.228 / GB 月）・Aurora DSQL の PITR（7 日・DB の大きさと変更のログに $0.12 / GB 月）を有効にし、Aurora は保持 7 日・RDS は 35 日に延ばします（DB の大きさを超えた分に課金）',
+  },
   gcp: {
     default:
       'Firestore の PITR は無効です。Cloud SQL は自動バックアップ 7 つと PITR が既定で有効です（使った量に $0.104 / GiB 月）',
@@ -857,6 +871,7 @@ export const COMPONENTS: readonly ComponentOption[] = [
   ...NETLIFY_COMPONENTS,
   ...GCP_COMPONENTS,
   ...AMPLIFY_GEN3_COMPONENTS,
+  ...LAMBDA_WEB_COMPONENTS,
   ...CROSS_COMPONENTS,
   ...BACKUP_COMPONENTS,
   ...EMAIL_COMPONENTS,
@@ -914,6 +929,11 @@ export const DEFAULT_CHOICES: Record<Platform, Choices> = {
   },
   'aws-amplify-gen3': {
     ...AMPLIFY_GEN3_DEFAULT_CHOICES,
+    dbBackup: 'default',
+    email: 'default',
+  },
+  'aws-lambda-web': {
+    ...LAMBDA_WEB_DEFAULT_CHOICES,
     dbBackup: 'default',
     email: 'default',
   },
@@ -1751,6 +1771,13 @@ export function composeStackUncached(
               : {}),
           },
         );
+      case 'aws-lambda-web':
+        return composeLambdaWeb(hostDb(c), hostStandby(standby), {
+          framework: options.framework ?? 'nextjs',
+          apiCache: apiCacheActive('aws-lambda-web', c, options.framework)
+            ? c.apiCache!
+            : 'none',
+        });
       case 'sakura':
         return composeSakura(
           def.plan as '2gb' | '4gb',
@@ -1776,12 +1803,14 @@ export function composeStackUncached(
     def.platform === 'aws-opennext' ||
     def.platform === 'netlify' ||
     def.platform === 'gcp' ||
-    def.platform === 'aws-amplify-gen3';
+    def.platform === 'aws-amplify-gen3' ||
+    def.platform === 'aws-lambda-web';
   // 静的書き出し・Astro の形（名前・ビルドし直し）まで自分で組む事業者
   const shapesAll =
     def.platform === 'netlify' ||
     def.platform === 'gcp' ||
-    def.platform === 'aws-amplify-gen3';
+    def.platform === 'aws-amplify-gen3' ||
+    def.platform === 'aws-lambda-web';
   const shaped =
     spa && !direct
       ? asSpa(crossed, def.platform, {
