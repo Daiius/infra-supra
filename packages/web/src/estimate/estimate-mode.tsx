@@ -1068,7 +1068,7 @@ function LineTable({ lines }: { lines: LineView[] }) {
                     className={`badge badge-xs ml-1 ${l.overage === 'adjust' || l.overage === 'throttle' ? 'badge-warning' : 'badge-error'}`}
                   >
                     {l.overage === 'adjust'
-                      ? '込みを超過'
+                      ? 'プランの枠を超過'
                       : l.overage === 'throttle'
                         ? '遅くなる'
                         : '止まる'}

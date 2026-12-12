@@ -129,7 +129,7 @@ export function GrowthSketch() {
       <SketchChart
         title="月額の費用"
         yLabel="月額"
-        label="模式図: 無料プランは 0 のまま上限で止まり、従量のプランは込みの量を超えると使った分だけ増え、定額の VPS は一定で、伸びると上位プランへ段を上がる"
+        label="模式図: 無料プランは 0 のまま上限で止まり、従量のプランはプランの枠を超えると使った分だけ増え、定額の VPS は一定で、伸びると上位プランへ段を上がる"
       >
         <SketchPath d="M0 94 H38" className={free.stroke} dash={free.dash} />
         {/* 無料プランが止まる所の ✗ */}

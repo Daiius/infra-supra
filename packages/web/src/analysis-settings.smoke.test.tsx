@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // 解析の設定（区切り方・候補の数。D-236）を、ゲームの途中の「構成を変える」の欄（D-185）の解析の置き場のタブ（③。D-245）で選び直す。
 // 棋譜解析のシナリオはまだ遊べない（SCENARIOS に無い。PR-10 で登録）ので、欄だけを棋譜解析の状態で描いて確かめる。
+import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import {
   DEFAULT_START_DATE,
@@ -18,7 +19,6 @@ import {
   ensurePartsList,
   openSetupChange,
   pickAnalysis,
-  registerSetupChange,
   showOwnSlotTab,
   showStackTab,
   useSmokeEnv,
@@ -33,17 +33,25 @@ const draw = (scenario = kifu) => {
   const state = playMonth(
     newGame(PRO, 1, scenario, DEFAULT_START_DATE, 'nextjs'),
   );
-  const onRegister = vi.fn<(d: SetupDraft | null) => void>();
-  render(
-    <SetupChangeField
-      state={state}
-      registered={null}
-      onRegister={onRegister}
-      wrap={flattenSetupChange}
-    />,
-  );
+  const onChange = vi.fn<(d: SetupDraft) => void>();
+  // 選び直した状態は呼び出し側が持つ（D-261）
+  const Harness = () => {
+    const [change, setChange] = useState<SetupDraft | null>(null);
+    return (
+      <SetupChangeField
+        state={state}
+        change={change}
+        onChange={(d) => {
+          onChange(d);
+          setChange(d);
+        }}
+        wrap={flattenSetupChange}
+      />
+    );
+  };
+  render(<Harness />);
   openSetupChange();
-  return onRegister;
+  return onChange;
 };
 // 解析の置き場は ③ のタブ（D-245）。区切り方・候補の数もそのタブで選ぶ
 const analysisRow = () => showOwnSlotTab('analysis');
@@ -57,8 +65,8 @@ const pressChip = (group: string, value: string) => {
 };
 
 describe('構成を変えるの欄の解析の設定（D-236）', () => {
-  it('W-KF5 区切り方と候補の数を解析の置き場の行で選び直すと、内訳に設定の行（工数・来月から）が出て、来月のアクションにできる', () => {
-    const onRegister = draw();
+  it('W-KF5 区切り方と候補の数を解析の置き場の行で選び直すと、内訳に設定の行（工数・来月から）が出て、そのまま来月のアクションになる', () => {
+    const onChange = draw();
     expect(analysisRow()).not.toBeNull();
     pressChip('解析の区切り方', '2');
     pressChip('1 局面に残す候補の数', '1');
@@ -73,8 +81,7 @@ describe('構成を変えるの欄の解析の設定（D-236）', () => {
         /^1 局面に残す候補の数を「1 つ」に.*工数 1・来月から/,
       ),
     ]);
-    registerSetupChange();
-    expect(onRegister).toHaveBeenCalledWith(
+    expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         settings: {
           analysisUnit: 2,

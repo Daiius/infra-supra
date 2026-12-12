@@ -1,7 +1,8 @@
 // ゲームの途中の「構成を変える」の畳んだ欄（D-185）。始める画面・見積モードの ①② のタブ（SetupTabs・StackField・FrameworkField）を
 // 使い回し、今の状態を選んだ状態から選び直す。選び直した差は game の setupChangeOf が今ある行動（plan・migrate・component・
 // rewrite・route・route-part）に写し取り、欄の下に変更の内訳（工数・期間・並行の費用・選べない理由）を出す。
-// 「来月の行動にする」で今月の行動に登録し、「構成はこのまま」で取り消す。状態（選び直しの途中）はこの欄が持つ（D-115 の境目）。
+// 選び直すとそのまま来月の行動になる（登録のボタンは押し忘れるのでやめた。D-261）。選び直した状態は month-draft.ts が持ち、
+// 「次の月へ」の上の行（NextSetupChange）が来月の変更の有無を出して、取り消しもそこでする。
 import clsx from 'clsx';
 import { useState } from 'react';
 import {
@@ -21,7 +22,6 @@ import {
   scenarioOf,
   settingValueOf,
   setupChangeOf,
-  setupChangeSummary,
   stackName,
   STACKS,
   stackUnsupportedReason,
@@ -113,28 +113,33 @@ function alternativesOf(row: RoutePlanRow, now: RoutePlanRow['strategy']) {
 
 export function SetupChangeField({
   state,
-  registered,
-  onRegister,
+  change,
+  onChange,
   wrap,
 }: {
   state: GameState;
-  /** 来月の行動として登録した選び直し（無ければ null）。 */
-  registered: SetupDraft | null;
-  onRegister: (d: SetupDraft | null) => void;
+  /** 来月の行動にする選び直し（変更が無ければ null）。 */
+  change: SetupDraft | null;
+  onChange: (d: SetupDraft) => void;
   /** 写し取った行動を今月の行動の並び全体に入れる（ほかの行動と合わせて選べるかを見る）。 */
   wrap: (g: SetupChangeGroups) => Action[];
 }) {
   const sc = scenarioOf(state);
   // 開いたときだけ中身を描く（構成のカードは図を描くので重い）。開閉は summary を押して切り替える
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<SetupDraft>(
-    () => registered ?? currentSetupDraft(state),
-  );
-  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
-  const registeredChange = registered ? setupChangeOf(state, registered) : null;
-  const summary = registeredChange
-    ? setupChangeSummary(registeredChange)
-    : null;
+  const draft = change ?? currentSetupDraft(state);
+  // フレームワークが自動で替わった知らせ。取り消した後の別の選び直しに残らないよう、出した時の構成のままのときだけ見せる
+  const [fallback, setFallback] = useState<{
+    text: string;
+    stackIndex: number;
+    framework: FrameworkId;
+  } | null>(null);
+  const fallbackNotice =
+    fallback &&
+    fallback.stackIndex === draft.stackIndex &&
+    fallback.framework === draft.framework
+      ? fallback.text
+      : null;
   const busy = [
     state.migration
       ? `${stackName(state.migration.to, state.framework)} へ乗り換え中（${state.migration.done} / ${state.migration.required} ポイント）です。済むまで構成・部品・フレームワークは替えられません（ページの描き方とコメント欄は替えられます）。`
@@ -170,11 +175,6 @@ export function SetupChangeField({
           )}
           ・{FRAMEWORKS[state.framework].label}）
         </span>
-        {summary && (
-          <span className="block break-words text-primary">
-            来月のアクション: {summary}
-          </span>
-        )}
         {busy.map((b) => (
           <span key={b} className="block text-xs">
             {b}
@@ -186,11 +186,9 @@ export function SetupChangeField({
           <ChangeBody
             state={state}
             draft={draft}
-            setDraft={setDraft}
+            setDraft={onChange}
             fallbackNotice={fallbackNotice}
-            setFallbackNotice={setFallbackNotice}
-            registered={registered}
-            onRegister={onRegister}
+            setFallback={setFallback}
             wrap={wrap}
             scenarioHidden={STACKS[state.stackIndex]!.hidden === true}
             allowed={frameworksOf(sc).allowed}
@@ -206,9 +204,7 @@ function ChangeBody({
   draft,
   setDraft,
   fallbackNotice,
-  setFallbackNotice,
-  registered,
-  onRegister,
+  setFallback,
   wrap,
   scenarioHidden,
   allowed,
@@ -217,9 +213,9 @@ function ChangeBody({
   draft: SetupDraft;
   setDraft: (d: SetupDraft) => void;
   fallbackNotice: string | null;
-  setFallbackNotice: (s: string | null) => void;
-  registered: SetupDraft | null;
-  onRegister: (d: SetupDraft | null) => void;
+  setFallback: (
+    x: { text: string; stackIndex: number; framework: FrameworkId } | null,
+  ) => void;
   wrap: (g: SetupChangeGroups) => Action[];
   scenarioHidden: boolean;
   allowed: FrameworkId[];
@@ -279,15 +275,19 @@ function ChangeBody({
       : draftComponentsFor(state, i, fw);
   const onStack = (i: number) => {
     const fw = frameworkOnStack(sc, i, draft.framework);
-    setFallbackNotice(
+    setFallback(
       fw === draft.framework
         ? null
-        : frameworkFallbackNotice(
-            i,
-            draft.framework,
-            fw,
-            Object.keys(draft.routes).length > 0,
-          ),
+        : {
+            text: frameworkFallbackNotice(
+              i,
+              draft.framework,
+              fw,
+              Object.keys(draft.routes).length > 0,
+            ),
+            stackIndex: i,
+            framework: fw,
+          },
     );
     setDraft({
       ...draft,
@@ -298,7 +298,7 @@ function ChangeBody({
     });
   };
   const onFramework = (fw: FrameworkId) => {
-    setFallbackNotice(null);
+    setFallback(null);
     setDraft({
       ...draft,
       framework: fw,
@@ -357,8 +357,6 @@ function ChangeBody({
       : undefined;
   const same = sameAsCurrent(state, draft);
   const change = setupChangeOf(state, draft, wrap);
-  const isRegistered =
-    registered !== null && JSON.stringify(registered) === JSON.stringify(draft);
   // 乗り換えの最中は構成・部品・フレームワークを選べない（今の行動の検査「乗り換えの最中は選べません」。OCL-0B7CAFEB）
   const migrating = state.migration !== null;
   const migratingNote = state.migration
@@ -373,7 +371,7 @@ function ChangeBody({
         </p>
       )}
       <p className="text-xs opacity-70">
-        今の構成・部品・フレームワーク・ページの描き方を選んだ状態から始まります。選び直すと、下に変更の内訳（工数・期間・選べない理由）が出ます。
+        今の構成・部品・フレームワーク・ページの描き方を選んだ状態から始まります。選び直すとそのまま来月のアクションになり、下に変更の内訳（工数・期間・選べない理由）が出ます。
       </p>
       <SetupTabs
         storageKey="infra-supra:setup-tab:game-change"
@@ -515,34 +513,10 @@ function ChangeBody({
         )}
         {!same && change.why && (
           <p className="text-xs text-error-strong" role="note">
-            この組み合わせでは来月のアクションにできません。
+            この組み合わせは選べないので、次の月へ進めません。選び直すか、変更を取り消します。
           </p>
         )}
       </section>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {(registered !== null || !same) && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              setDraft(currentSetupDraft(state));
-              onRegister(null);
-            }}
-          >
-            構成はこのまま
-          </button>
-        )}
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          disabled={same || change.why !== null || isRegistered}
-          onClick={() => onRegister(draft)}
-        >
-          {isRegistered
-            ? '来月のアクションにしました'
-            : '来月のアクションにする'}
-        </button>
-      </div>
     </>
   );
 }
@@ -577,5 +551,54 @@ function PartPreview({
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * 来月の構成の変更の有無（「次の月へ」のすぐ上に常に出す。D-261）。選び直すとそのまま来月の行動になるので、畳んだ欄を開かなくても
+ * 何が変わるかが見えるようにする。選べない組み合わせなら理由を出す（その間は「次の月へ」を押せない）。
+ */
+export function NextSetupChange({
+  summary,
+  why,
+  onCancel,
+}: {
+  summary: string | null;
+  why: string | null;
+  onCancel: () => void;
+}) {
+  return (
+    <div
+      className={clsx(
+        'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-field border px-3 py-2 text-sm',
+        why !== null
+          ? 'border-error'
+          : summary !== null
+            ? 'border-primary'
+            : 'border-base-300',
+      )}
+      data-next-setup-change
+    >
+      <div className="min-w-0 flex-1" role="status">
+        <span className="font-bold">来月の構成変更: </span>
+        {summary === null ? (
+          <span className="opacity-70">なし</span>
+        ) : (
+          <span className="break-words">{summary || '選べない組み合わせ'}</span>
+        )}
+        {why !== null && (
+          <span className="block text-error-strong">できません: {why}</span>
+        )}
+      </div>
+      {summary !== null && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          onClick={onCancel}
+        >
+          変更を取り消す
+        </button>
+      )}
+    </div>
   );
 }

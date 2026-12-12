@@ -204,7 +204,7 @@ describe('サーバーレス: 1 か月で終わり、その月に払う', () => 
     expect(run.finished).toBe(false);
     expect(on.history[1]!.infraCost).toBeCloseTo(off.history[1]!.infraCost, 9);
     expect(on.history[1]!.notes.join()).toMatch(
-      /込み分を超えて止まるので動かせません/,
+      /プランの枠を超えて止まるので動かせません/,
     );
   });
 

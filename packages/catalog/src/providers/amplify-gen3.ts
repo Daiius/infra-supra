@@ -147,7 +147,7 @@ const deliveryPool = (t: Tier, what: 'requests' | 'transfer'): PoolInput => {
     premise:
       t.id === 'basic'
         ? `Amplify Gen 3 Basic の ${label} までです。超えると次の月までサイトの配信が止まります（請求は出ません）`
-        : `Amplify Gen 3 ${t.name} の ${label} まで込みです。超えても請求は増えませんが、超えた月が 3 回続くと配信が止まります（上のプランに替えると続きます）`,
+        : `Amplify Gen 3 ${t.name} の ${label} まで込みです。超えても請求は増えませんが、超えた月が 3 回続くと配信が止まります（${t.id === 'pro' ? 'Pro Plus に替えると続きます' : '今選べる最上位のプランです。Enterprise は準備中で、これより多く要るときは止まる前に AWS Support へ相談します'}）`,
     ...(t.id === 'basic'
       ? {}
       : {
@@ -155,7 +155,7 @@ const deliveryPool = (t: Tier, what: 'requests' | 'transfer'): PoolInput => {
             multiple: 3,
             sustainedMonths: 3,
             label: what === 'requests' ? 'CDN のリクエスト' : '転送',
-            premise: `Amplify Gen 3 ${t.name} は、${what === 'requests' ? 'CDN のリクエスト' : '転送'}がその月に込みの 3 倍（${what === 'requests' ? man(quantity * 3) : `${n(quantity * 3)} GB`}）を超えると、その月の配信が止まります`,
+            premise: `Amplify Gen 3 ${t.name} は、${what === 'requests' ? 'CDN のリクエスト' : '転送'}がその月にプランの枠の 3 倍（${what === 'requests' ? man(quantity * 3) : `${n(quantity * 3)} GB`}）を超えると、その月の配信が止まります`,
           },
         }),
     sourceIds: ['gen3Plans', 'gen3Pricing', 'gen3Prices'],
@@ -222,7 +222,7 @@ export const AMPLIFY_GEN3_POOLS: readonly PoolInput[] = TIERS.flatMap(
 
 /**
  * 込みのある従量のメーター。Basic は超えると止まる。Pro・Pro Plus は、超過の課金がオン（id そのまま）と
- * オフ（-capped。公式の既定）の 2 つを持ち、部品「込みを超えたとき」で選ぶ。
+ * オフ（-capped。公式の既定）の 2 つを持ち、部品「プランの枠を超えたとき」で選ぶ。
  */
 function metered(
   t: Tier,
@@ -296,7 +296,7 @@ function gen3Plan(t: Tier, cloudwatchLogs: MeterInput): PlanInput {
     sourceIds: ['gen3Pricing', 'gen3Plans', 'gen3Prices', 'gen3Announce'],
     notes: [
       'ホスティング・DB・Data API・認証・WAF（既定の規則）が 1 つの月額に入ります。つないだ S3・Aurora DSQL・CloudWatch Logs・Route 53 は別に払います',
-      '込みの量は全リージョンの合計で、毎月 1 日に戻ります（繰り越しなし）。有料のプランの最初の月の日割りは数えていません（満額で数える）',
+      'プランの枠は全リージョンの合計で、毎月 1 日に戻ります（繰り越しなし）。有料のプランの最初の月の日割りは数えていません（満額で数える）',
       '環境（preview など）とブランチの DB が使う分は数えていません（本番の 1 つだけ）',
       'ビルドのマシンの大きさは公式に記載が無く、CPU は 2 vCPU と仮定して数え、メモリは数えていません（仮定）',
       ...(t.id === 'basic'
@@ -407,13 +407,13 @@ function gen3Plan(t: Tier, cloudwatchLogs: MeterInput): PlanInput {
       {
         id: 'image-compute',
         premise:
-          'Amplify Gen 3 の画像の最適化は、変換の回数の料金ではなく、サーバーの処理と同じ CPU・メモリの込みを使います',
+          'Amplify Gen 3 の画像の最適化は、変換の回数の料金ではなく、サーバーの処理と同じ CPU・メモリの枠を使います',
         sourceIds: ['gen3Plans'],
       },
       {
         id: 'data-transfer-scope',
         premise:
-          'Amplify Gen 3 の転送の込みは、インターネットへ出る分に加え、バックエンドの DB が送り出す分・AWS の中で送る分も数えます（受け取る分は無料）',
+          'Amplify Gen 3 の転送の枠は、インターネットへ出る分に加え、バックエンドの DB が送り出す分・AWS の中で送る分も数えます（受け取る分は無料）',
         sourceIds: ['gen3Plans'],
       },
       {

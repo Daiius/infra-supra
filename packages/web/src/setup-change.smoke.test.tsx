@@ -17,7 +17,8 @@ import {
   setupChangeFold,
   openSetupChange,
   changeItems,
-  registerSetupChange,
+  expectSetupChange,
+  nextSetupChange,
   nextMonth,
   advance,
   readEventPages,
@@ -50,9 +51,9 @@ describe('ゲームモードの画面', () => {
     expect(items[0]!.textContent).toMatch(
       /^個人向けのページを「[^」]+」に.*工数 4・来月から/,
     );
-    registerSetupChange();
-    expect(setupChangeFold().querySelector('summary')!.textContent).toMatch(
-      /来月のアクション: 個人向けのページを「/,
+    expectSetupChange();
+    expect(nextSetupChange().textContent).toMatch(
+      /来月の構成変更: 個人向けのページを「/,
     );
     advance(1);
     // 次の月の欄では、替えた描き方が「今」（欄は畳んだ状態から）
@@ -121,7 +122,7 @@ describe('ゲームモードの画面', () => {
     expect(card.querySelector('[data-side-node="build"]')).not.toBeNull();
   });
 
-  it('W-57 構成を変えるの欄は畳んで出し、開くと今の状態が選ばれている。選び直すと内訳、登録すると見出しに要約、取り消せる。乗り換え中は欄を出さない（D-185）', async () => {
+  it('W-57 構成を変えるの欄は畳んで出し、開くと今の状態が選ばれている。選び直すと内訳と来月の変更の行に出て、取り消せる。乗り換え中は描き方だけ選べる（D-185・D-261）', async () => {
     await renderApp();
     await startGame({
       scenario: ARTICLE,
@@ -138,7 +139,7 @@ describe('ゲームモードの画面', () => {
     // 畳んでいる間は中身を描かない
     expect(fold.querySelector('[data-setup-tab-button]')).toBeNull();
     openSetupChange();
-    // 今の構成・フレームワークが選ばれている。変更は無く、登録できない
+    // 今の構成・フレームワークが選ばれている。変更は無い
     showStackTab();
     expect(
       within(fold).getByRole<HTMLInputElement>('radio', {
@@ -152,38 +153,33 @@ describe('ゲームモードの画面', () => {
       }).checked,
     ).toBe(true);
     expect(fold.textContent).toContain('今の構成と同じです');
-    expect(
-      within(fold).getByRole<HTMLButtonElement>('button', {
-        name: '来月のアクションにする',
-      }).disabled,
-    ).toBe(true);
-    // 選び直すと内訳、登録すると見出しに要約
+    expect(nextSetupChange().textContent).toBe('来月の構成変更: なし');
+    // 選び直すと、ボタンを押さなくても「次の月へ」の上の行に要約が出る（D-261）
     showStackTab();
     pickRadio('Cloudflare Paid + vinext', fold);
-    registerSetupChange();
-    const summary = () => fold.querySelector('summary')!.textContent!;
-    expect(summary()).toMatch(
-      /来月のアクション: Cloudflare Paid \+ vinext.*へ乗り換える/,
+    expectSetupChange();
+    expect(nextSetupChange().textContent).toMatch(
+      /来月の構成変更: Cloudflare Paid \+ vinext.*へ乗り換える/,
     );
     // 取り消すと今の状態に戻り、要約も消える
     fireEvent.click(
-      within(fold).getByRole('button', { name: '構成はこのまま' }),
+      within(nextSetupChange()).getByRole('button', {
+        name: '変更を取り消す',
+      }),
     );
-    expect(summary()).not.toContain('来月のアクション');
+    expect(nextSetupChange().textContent).toBe('来月の構成変更: なし');
     expect(fold.textContent).toContain('今の構成と同じです');
-    // 登録してから全体の「選択を戻す」を押すと、欄の選び直しも今の状態に戻る（OCL-E8982F9F）
+    // 選び直してから全体の「選択を戻す」を押すと、欄の選び直しも今の状態に戻る（OCL-E8982F9F）
     pickRadio('Cloudflare Paid + vinext', fold);
-    registerSetupChange();
+    expectSetupChange();
     fireEvent.click(screen.getByRole('button', { name: '選択を戻す' }));
-    expect(
-      setupChangeFold().querySelector('summary')!.textContent,
-    ).not.toContain('来月のアクション');
+    expect(nextSetupChange().textContent).toBe('来月の構成変更: なし');
     openSetupChange();
     expect(setupChangeFold().textContent).toContain('今の構成と同じです');
-    // もう一度選んで登録し、次の月へ: 乗り換え中も欄は出し、見出しに進み具合を出す（OCL-0B7CAFEB）
+    // もう一度選んで、次の月へ: 乗り換え中も欄は出し、見出しに進み具合を出す（OCL-0B7CAFEB）
     showStackTab();
     pickRadio('Cloudflare Paid + vinext', setupChangeFold());
-    registerSetupChange();
+    expectSetupChange();
     advance(1);
     const moving = setupChangeFold();
     expect(moving.querySelector('summary')!.textContent).toMatch(
@@ -198,14 +194,14 @@ describe('ゲームモードの画面', () => {
     expect(
       within(moving).queryAllByRole('radio', { name: /^Cloudflare/ }),
     ).toEqual([]);
-    // ② は今のフレームワークだけ（作り直しは選べない）。描き方は選び直して登録できる
+    // ② は今のフレームワークだけ（作り直しは選べない）。描き方は選び直せる
     showFrameworkTab();
     expect(within(moving).queryByRole('radio', { name: /^Astro/ })).toBeNull();
     pickStrategy('個人向けのページ', 'Client-side data fetching');
     expect(
       changeItems().map((x) => x.getAttribute('data-change-kind')),
     ).toEqual(['route']);
-    registerSetupChange();
+    expectSetupChange();
     advance(1);
     openSetupChange();
     expect(chosenOf('personal')).toBe('shell-api');
@@ -220,7 +216,7 @@ describe('ゲームモードの画面', () => {
       parts: { 'ISR のキャッシュ': 'KV' },
     });
     const fold = openSetupChange();
-    // 乗り換えと作り直しを一緒に選ぶと、作り直しの行に今の行動の検査の理由が出て、登録できない
+    // 乗り換えと作り直しを一緒に選ぶと、作り直しの行に今の行動の検査の理由が出て、次の月へ進めない
     showStackTab();
     pickRadio('Vercel Pro + Supabase Pro', fold);
     showFrameworkTab();
@@ -231,14 +227,16 @@ describe('ゲームモードの画面', () => {
     expect(rewrite.textContent).toContain(
       'できません: 乗り換えの最中は選べません',
     );
+    expect(nextSetupChange().textContent).toContain('できません: ');
     expect(
-      within(fold).getByRole<HTMLButtonElement>('button', {
-        name: '来月のアクションにする',
-      }).disabled,
+      screen.getByRole<HTMLButtonElement>('button', { name: '次の月へ' })
+        .disabled,
     ).toBe(true);
     // 取り消して、今の構成のまま部品（ISR のキャッシュ）を差し替える
     fireEvent.click(
-      within(fold).getByRole('button', { name: '構成はこのまま' }),
+      within(nextSetupChange()).getByRole('button', {
+        name: '変更を取り消す',
+      }),
     );
     showPartsView('list');
     const row = openSlot(slotGroup('ISR のキャッシュ'));
@@ -255,7 +253,7 @@ describe('ゲームモードの画面', () => {
       'component',
     ]);
     expect(items[0]!.textContent).toMatch(/^ISR のキャッシュを.*に差し替える/);
-    registerSetupChange();
+    expectSetupChange();
     nextMonth();
     const dialog = screen.queryByRole('dialog');
     if (dialog) {

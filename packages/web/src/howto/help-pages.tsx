@@ -384,7 +384,7 @@ export function LimitsPage() {
             Icon={Receipt}
             tone="info"
             label="課金の境目"
-            sub="込みの量を超えた分は従量で請求（止まらない）"
+            sub="プランの枠を超えた分は従量で請求（止まらない）"
           />
           <Node
             Icon={Gavel}

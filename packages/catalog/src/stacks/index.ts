@@ -234,7 +234,7 @@ export const SLOT_LABELS: Record<SlotId, string> = {
   cdnPlan: 'CDN の料金のプラン',
   cdnInvalidation: 'CDN の無効化のまとめ方',
   minInstances: '最小インスタンス数',
-  overage: '込みを超えたとき',
+  overage: 'プランの枠を超えたとき',
   dbBackup: 'DB のバックアップ',
   email: 'メール送信',
   analysis: '解析の置き場',

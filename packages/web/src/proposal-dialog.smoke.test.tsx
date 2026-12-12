@@ -17,7 +17,7 @@ import {
   monthHeading,
   openSetupChange,
   pickRadio,
-  registerSetupChange,
+  expectSetupChange,
   renderApp,
   setupChangeFold,
   showStackTab,
@@ -194,7 +194,7 @@ describe('受けると止まりうる上限の見込み（D-203）', () => {
     }
   });
 
-  it('W-203c 「構成を変える」で Cloudflare Free を登録すると、行動の欄とダイアログに Free の D1 で止まる赤が出る（画面の経路）', () => {
+  it('W-203c 「構成を変える」で Cloudflare Free を選ぶと、行動の欄とダイアログに Free の D1 で止まる赤が出る（画面の経路）', () => {
     renderGame(stateWith('p-archive'));
     closeEventsDialog(
       screen.getByRole('dialog', { name: /^2 か月目のイベント/ }),
@@ -207,7 +207,7 @@ describe('受けると止まりうる上限の見込み（D-203）', () => {
     openSetupChange();
     showStackTab();
     pickRadio('Cloudflare Free + vinext', setupChangeFold());
-    registerSetupChange();
+    expectSetupChange();
     const row = actionRow('p-archive');
     expect(tone(row)).toBe('stop');
     expect(row.textContent).toContain('受けると来月止まります');

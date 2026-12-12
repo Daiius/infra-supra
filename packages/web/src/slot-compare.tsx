@@ -193,7 +193,7 @@ export function SlotCompareBody({
                             {chargeText(r.charge)}
                             {r.charge.allowance && (
                               <span className="block opacity-70">
-                                無料 / 込みの分を使う
+                                無料 / プランの枠を使う
                               </span>
                             )}
                             {r.charge.credit && (

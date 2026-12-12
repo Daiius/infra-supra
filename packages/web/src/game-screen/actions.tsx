@@ -29,7 +29,7 @@ import {
 import { Info } from '../info.tsx';
 import { FeatureRing, FeatureRingGuide } from '../feature-ring.tsx';
 import { Meta, NameWithInfo, OptionText } from '../option-text.tsx';
-import { SetupChangeField } from '../setup-change-field.tsx';
+import { NextSetupChange, SetupChangeField } from '../setup-change-field.tsx';
 import type { MonthDraft } from '../month-draft.ts';
 import { ProposalChoice } from '../proposal-choice.tsx';
 import { commitmentMeta } from '../commitment-meta.ts';
@@ -120,6 +120,8 @@ export function Actions({
     setOptimize,
     change,
     setChange,
+    changeSummary,
+    changeWhy,
     blockBots,
     setBlockBots,
     storage,
@@ -399,24 +401,30 @@ export function Actions({
           blocked={(c) => blocked(build({ commits: c }))}
         />
         {/* 構成を変える（D-185）: ①② のタブで今の状態から選び直し、差を行動に写し取る。毎月は変えない選択なので畳んで出し、
-            見出しに登録した行動の要約を出す。乗り換えの最中も出し、描き方とコメント欄だけ選び直せる（見出しに進み具合。OCL-0B7CAFEB）。
+            来月の変更の有無は下の「次の月へ」の上に出す（D-261）。乗り換えの最中も出し、描き方とコメント欄だけ選び直せる（見出しに進み具合。OCL-0B7CAFEB）。
             key を月ごとに替えて毎月畳んだ状態から */}
         <SetupChangeField
           key={`change-${state.history.length}-${resets}`}
           state={state}
-          registered={change}
-          onRegister={setChange}
+          change={change}
+          onChange={setChange}
           wrap={(g) => build({ change: g })}
         />
+        <NextSetupChange
+          summary={changeSummary}
+          why={changeWhy}
+          onCancel={() => setChange(null)}
+        />
         <div className="card-actions items-center justify-end">
-          {actions.length > 0 && (
+          {(actions.length > 0 || change !== null) && (
             <button className="btn btn-ghost btn-sm" onClick={reset}>
               選択を戻す
             </button>
           )}
           <button
             className="btn btn-primary"
-            disabled={!valid(actions)}
+            // 選べない構成の変更が残っている間は進めない（黙って落とさない。D-261）
+            disabled={!valid(actions) || changeWhy !== null}
             // 開発依頼は既定で受けないので、選び残しの確認は出さない（D-225 で D-140 の確認をやめた）
             onClick={proceed}
           >

@@ -53,7 +53,7 @@ export function WorkProgressView({ report: r }: { report: MonthReport }) {
             {j.where === 'vps'
               ? `VPS の空いている CPU で今月 ${hours(j.ran)} vCPU 時間進みました（追加の費用はかかりません）`
               : j.blockedBy
-                ? '今のプランの込み分を超えて止まるので、今月は動かせませんでした'
+                ? '今のプランの枠を超えて止まるので、今月は動かせませんでした'
                 : `サーバーレスで今月流しました（追加の費用 約 $${Math.round(j.usd).toLocaleString()}）`}
           </div>
         </div>
