@@ -235,7 +235,7 @@ export const backgroundJobNotes = (runs: readonly BackgroundJobRun[]) =>
         ]
       : x.blockedBy
         ? [
-            `長時間の処理「${x.label}」は、今のプランの込み分を超えて止まるので動かせません（${x.blockedBy}）`,
+            `長時間の処理「${x.label}」は、今のプランの枠を超えて止まるので動かせません（${x.blockedBy}）`,
           ]
         : [],
   );

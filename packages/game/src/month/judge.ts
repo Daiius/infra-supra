@@ -269,7 +269,7 @@ export function judgeMonth(
   notes.push(...sustainedNotes(state, r.premises));
   if (adjusted.length)
     notes.push(
-      'CDN の定額のプランの込みを超え続け、配信の性能が調整されました（請求は増えません。ゲーム上の仮定）',
+      'CDN の定額のプランの枠を超え続け、配信の性能が調整されました（請求は増えません。ゲーム上の仮定）',
     );
   const pageReasons = stageReasons(sc, stages, {
     blocking,

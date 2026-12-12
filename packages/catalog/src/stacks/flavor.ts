@@ -225,9 +225,9 @@ const BASE_COMPONENT_FLAVOR: Readonly<Record<string, string>> = {
   'aws:cdnPlan:flat-free':
     '月額なしで使え、超えても請求は増えません。防御や証明書も込み',
   'aws:cdnPlan:flat-pro':
-    '手ごろな月額で込みの量が大きく、超えても請求は増えません。防御や証明書も込み',
+    '手ごろな月額で枠が大きく、超えても請求は増えません。防御や証明書も込み',
   'aws:cdnPlan:flat-business':
-    '大きな込みの量と高度な機能。超えても請求は増えず、急な伸びにも備えられます',
+    '大きな枠と高度な機能。超えても請求は増えず、急な伸びにも備えられます',
   'aws:db:dynamodb':
     '使った分だけの支払いで、保存も一定量まで無料です。アクセスが増えても自動で追従します',
   'aws:db:aurora':

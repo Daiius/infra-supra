@@ -6,7 +6,9 @@ import {
   checkActions,
   effortAvailable,
   effortTotalOf,
+  sameAsCurrent,
   setupChangeOf,
+  setupChangeSummary,
   type Action,
   type CommitmentPaymentId,
   type GameState,
@@ -32,7 +34,10 @@ export function useMonthDraft(state: GameState) {
   );
   const [optimize, setOptimize] = useState(false);
   /** 構成を変える（構成・部品・フレームワーク・ページの描き方・コメント欄をまとめて選び直したもの。D-185）。 */
-  const [change, setChange] = useState<SetupDraft | null>(null);
+  const [change, setChangeDraft] = useState<SetupDraft | null>(null);
+  /** 選び直すとそのまま来月の行動になる。今の構成と同じに戻したら、変更なしにする（D-261）。 */
+  const setChange = (d: SetupDraft | null) =>
+    setChangeDraft(d && sameAsCurrent(state, d) ? null : d);
   /** 提案への返事（選ばなければ断る）。 */
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const [blockBots, setBlockBots] = useState(false);
@@ -49,13 +54,11 @@ export function useMonthDraft(state: GameState) {
     setCommits({});
     setSettings({});
     setOptimize(false);
-    setChange(null);
+    setChangeDraft(null);
     setAnswers({});
     setBlockBots(false);
     setStorage(false);
   };
-  // 登録した「構成を変える」を写し取った行動（D-185）
-  const changeGroups = change ? setupChangeOf(state, change).groups : null;
 
   const build = (o: MonthDraftOptions = {}): Action[] => {
     const st = o.settings ?? settings;
@@ -95,6 +98,13 @@ export function useMonthDraft(state: GameState) {
     return r.ok ? null : r.message;
   };
   const valid = (actions: Action[]) => blocked(actions) === null;
+  // 「構成を変える」を写し取った行動（D-185）。選べない組み合わせの間は行動に入れず（ほかの行動の判定に理由が混ざらないように）、
+  // 理由を出して「次の月へ」を止める（黙って落とさない。D-261）
+  const setupChange = change
+    ? setupChangeOf(state, change, (g) => build({ change: g }))
+    : null;
+  const changeGroups =
+    setupChange && setupChange.why === null ? setupChange.groups : null;
   const actions = build();
   const draft = applyActions(state, actions);
   return {
@@ -104,6 +114,10 @@ export function useMonthDraft(state: GameState) {
     setOptimize,
     change,
     setChange,
+    /** 来月の構成変更の要約（変更が無ければ null。D-261）。 */
+    changeSummary: setupChange && setupChangeSummary(setupChange),
+    /** 選び直した組み合わせが選べない理由（選べるか、変更が無ければ null）。 */
+    changeWhy: setupChange?.why ?? null,
     answers,
     /** 提案への返事を選ぶ（行動の欄・出来事のダイアログのどちらからでも同じ値。D-202）。 */
     answer: (id: string, accept: boolean) =>

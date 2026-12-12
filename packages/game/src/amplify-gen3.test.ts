@@ -1,4 +1,4 @@
-// Amplify Gen 3 をゲームで遊ぶ（D-256）: 込みを超えた配信が 3 か月続くと止まる・部品「込みを超えたとき」。
+// Amplify Gen 3 をゲームで遊ぶ（D-256）: 込みを超えた配信が 3 か月続くと止まる・部品「プランの枠を超えたとき」。
 import { describe, expect, it } from 'vitest';
 import {
   applyAction,
@@ -35,10 +35,10 @@ describe('Amplify Gen 3', () => {
     const s = months(start(PRO, 'on'), 3);
     expect(s.history.map((m) => m.status)).toEqual(['ok', 'ok', 'down']);
     expect(s.history[0]!.notes.join()).toContain(
-      'CDN のリクエストが込みを超過（1 / 3 か月目）',
+      'CDN のリクエストがプランの枠を超えました（1 / 3 か月目）',
     );
     expect(s.history[1]!.notes.join()).toContain(
-      'CDN のリクエストが込みを超過（2 / 3 か月目）',
+      'CDN のリクエストがプランの枠を超えました（2 / 3 か月目）',
     );
     // 上限の推移のグラフにも、続けて超えた月の数を出す
     const t = premiseTrends(
@@ -74,7 +74,7 @@ describe('Amplify Gen 3', () => {
     expect(s.history[0]!.status).toBe('down');
   });
 
-  it('部品「込みを超えたとき」は有料のプランだけで選ぶ', () => {
+  it('部品「プランの枠を超えたとき」は有料のプランだけで選ぶ', () => {
     const has = (i: number) =>
       setupSlots(ARTICLE_COMMUNITY, i, 'nextjs').some(
         (x) => x.slot === 'overage',

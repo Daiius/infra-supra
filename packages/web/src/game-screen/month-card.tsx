@@ -360,7 +360,7 @@ export function MonthCard({
                 <p className="mb-2 text-sm opacity-80">
                   棒は使用量です。目盛りは一覧の中で共通で、100%
                   の位置がそろいます。100%
-                  を超えたときは、薄い青が込みの分（100%
+                  を超えたときは、薄い青がプランの枠（100%
                   まで）、黄・赤の分が超えた分です。
                 </p>
                 <PremiseList premises={premises} lines={r.lines} full />

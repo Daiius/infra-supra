@@ -487,7 +487,7 @@ export const DEPLOY_TARGETS: readonly DeployTarget[] = [
     platform: 'aws-amplify-gen3',
     adapter: '静的 + Data API',
     support: 'native',
-    note: 'out/ を CDN から配り（静的な出力にアダプターは要らない）、API はブラウザが Data API を直接呼びます。Amplify の画像の最適化はアダプターの機能なので使えません。記事の更新は Amplify のビルドでビルドし直し、CPU の込みを使います',
+    note: 'out/ を CDN から配り（静的な出力にアダプターは要らない）、API はブラウザが Data API を直接呼びます。Amplify の画像の最適化はアダプターの機能なので使えません。記事の更新は Amplify のビルドでビルドし直し、CPU の枠を使います',
     sources: [
       src2(NEXT_EXPORT_DOC),
       src4(`${GEN3_DOC}/server-side-rendering-amplify.html`),

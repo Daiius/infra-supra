@@ -465,18 +465,15 @@ export const changeItems = (): HTMLElement[] => [
   ),
 ];
 
-/** 「来月の行動にする」を押す（選び直したものを今月の行動にする。D-185）。 */
-export function registerSetupChange() {
-  const b = within(setupChangeFold()).getByRole<HTMLButtonElement>('button', {
-    name: '来月のアクションにする',
-  });
-  expect(
-    b.disabled,
-    changeItems()
-      .map((x) => x.textContent)
-      .join('\n'),
-  ).toBe(false);
-  fireEvent.click(b);
+/** 「次の月へ」の上の、来月の構成の変更の行（D-261）。 */
+export const nextSetupChange = () =>
+  document.querySelector<HTMLElement>('[data-next-setup-change]')!;
+
+/** 選び直したものがそのまま来月の行動になっている（登録のボタンは無い。D-261）。 */
+export function expectSetupChange() {
+  const t = nextSetupChange().textContent!;
+  expect(t).not.toContain('できません');
+  expect(t).not.toContain('来月の構成変更: なし');
 }
 
 /** 「次の月へ」を押す（開発依頼は既定で受けないので、確認は挟まない。D-225）。 */

@@ -42,7 +42,7 @@ export function sustainedNotes(
       return [];
     const streak = hitStreak(state.history, p.id);
     return [
-      `${p.stopLabel ?? 'プランの込み'}が込みを超過（${streak} / ${p.stopsAfterMonths} か月目）。${p.stopsAfterMonths} か月続くと配信が止まります`,
+      `${p.stopLabel ?? '使用量'}がプランの枠を超えました（${streak} / ${p.stopsAfterMonths} か月目）。${p.stopsAfterMonths} か月続くと配信が止まります`,
     ];
   });
 }

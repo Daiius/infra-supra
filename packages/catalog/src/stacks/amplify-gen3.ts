@@ -94,7 +94,7 @@ export const AMPLIFY_GEN3_COMPONENTS: readonly ComponentOption[] = [
     frameworks: ['nextjs'],
     platform: PLATFORM,
     label: 'キャッシュしない（毎回 SSR）',
-    note: '記事の閲覧が毎回関数と DB まで届き、CPU・メモリ・BCU の込みを使います。記事は常に最新です',
+    note: '記事の閲覧が毎回関数と DB まで届き、CPU・メモリ・BCU の枠を使います。記事は常に最新です',
     premiseRefs: poolRefs(['cpu', 'memory', 'bcu']),
     onDemandIsr: { ok: true, fact: 'aws:amplify-gen3-pro:isr' },
   },
@@ -105,7 +105,7 @@ export const AMPLIFY_GEN3_COMPONENTS: readonly ComponentOption[] = [
     frameworks: ['nextjs', 'astro'],
     platform: PLATFORM,
     label: 'Amplify の画像の最適化',
-    note: 'next/image・astro:assets の変換を Amplify が行います。変換の回数の料金は無く、CPU・メモリの込みを使います（1 回 150 ms と仮定）。原本は S3 に置き、S3 の料金は別にかかります',
+    note: 'next/image・astro:assets の変換を Amplify が行います。変換の回数の料金は無く、CPU・メモリの枠を使います（1 回 150 ms と仮定）。原本は S3 に置き、S3 の料金は別にかかります',
     premiseRefs: [
       'fact:aws:amplify-gen3-pro:image-compute',
       ...poolRefs(['cpu', 'memory']),
@@ -143,7 +143,7 @@ export const AMPLIFY_GEN3_COMPONENTS: readonly ComponentOption[] = [
     slot: 'overage',
     platform: PLATFORM,
     label: '止める（公式の既定）',
-    note: 'CPU・メモリ・BCU の込みを使い切ると、その月はサーバーの処理や DB が止まります。月額より多く払うことはありません。バックエンドは枠が戻っても自分では動き出さず、手で再開します',
+    note: 'CPU・メモリ・BCU の枠を使い切ると、その月はサーバーの処理や DB が止まります。月額より多く払うことはありません。バックエンドは枠が戻っても自分では動き出さず、手で再開します',
     premiseRefs: poolRefs(['cpu', 'memory', 'bcu']),
   },
   {
@@ -151,7 +151,7 @@ export const AMPLIFY_GEN3_COMPONENTS: readonly ComponentOption[] = [
     slot: 'overage',
     platform: PLATFORM,
     label: '超えた分を払う（超過の課金をオン）',
-    note: '込みを超えた分を払って動かし続けます（CPU $0.12 / vCPU 時間・メモリ $0.0158 / GB 時間・BCU $0.10 / 時間・DB の保存 $0.125 / GB 月）。配信（リクエスト・転送）には超過の課金が無く、込みを大きく超えるか超え続けると止まります',
+    note: 'プランの枠を超えた分を払って動かし続けます（CPU $0.12 / vCPU 時間・メモリ $0.0158 / GB 時間・BCU $0.10 / 時間・DB の保存 $0.125 / GB 月）。配信（リクエスト・転送）には超過の課金が無く、枠を大きく超えるか超え続けると止まります',
     premiseRefs: poolRefs(['cpu', 'memory', 'bcu', 'storage']),
   },
   ...(
@@ -201,7 +201,7 @@ export function composeAmplifyGen3(
   const nextExport = opts.framework === 'nextjs-export';
   const isr = !spa && (astro || choices.isrCache !== 'none');
   const optimize = !spa && choices.images === 'default';
-  // Basic は超えると必ず止まる。有料は部品「込みを超えたとき」で選ぶ
+  // Basic は超えると必ず止まる。有料は部品「プランの枠を超えたとき」で選ぶ
   const capped = plan === 'basic' || choices.overage !== 'on';
   const meter = (id: string) => (capped ? `${id}-capped` : id);
   const amplify = (meters: Record<string, string>) =>
