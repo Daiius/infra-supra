@@ -115,6 +115,12 @@ import {
   storeHowtoSeen,
 } from './local-records.ts';
 import { commentOptionsOf } from './comments-choice.ts';
+import {
+  trackMonthAdvanced,
+  trackPlayStarted,
+  trackSetupCompleted,
+  trackSetupViewed,
+} from './usage-client.ts';
 
 const scrollTop = () => window.scrollTo({ top: 0 });
 /** 今日の日付（YYYY-MM-DD・端末の現地時刻）。改定の出来事の条件に使う（D-21）。 */
@@ -596,6 +602,11 @@ export function App() {
                   save: withTurn(session!.save, actions),
                   state: next,
                 });
+                trackMonthAdvanced(
+                  session!.save,
+                  session!.nonce,
+                  next.history.length,
+                );
                 return next;
               }}
               previous={session!.previous}
@@ -618,6 +629,7 @@ export function App() {
                 // フラグが無ければ何もしない。応答が届く前に別のプレイを始めていたら、その応答は捨てる。OCL-DE27A041）
                 storePlayNonce(nonce);
                 void requestPlayToken(nonce);
+                trackPlayStarted(save, nonce);
                 setSession({
                   save,
                   nonce,
@@ -782,6 +794,13 @@ function Briefing({ onStart }: { onStart: (s: SaveData) => void }) {
     setParts(partsOfStack(memory, sc, st, fw) ?? {});
   };
   const problem = setupProblem(scenario, stack, framework, parts);
+  // 利用状況（D-266）: 始める画面を開いた・始められるところまで選び終えた（どちらも 1 回の訪問で 1 回だけ送る）
+  useEffect(() => trackSetupViewed(), []);
+  const ready = problem === null;
+  useEffect(() => {
+    if (ready)
+      trackSetupCompleted({ scenarioId, stackIndex: stack, framework });
+  }, [ready, scenarioId, stack, framework]);
   // ISR の再検証（D-49）・Astro の記事のキャッシュ（D-103）など。② のカードの記事のページの行で選ぶ（D-119）。選ぶまでは、
   // フレームワーク・構成・部品の既定（今の部品でオンデマンドが選べればオンデマンド、選べなければ 5 分。D-125）。部品を替えると
   // 既定も付け替わる（選んだ値は替えない）
