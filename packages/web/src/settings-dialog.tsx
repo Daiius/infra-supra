@@ -3,7 +3,7 @@ import { BookOpen, Settings, ShieldCheck, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { setUsageAllowed, usageAllowed } from './local-records.ts';
 
-/** 消すものの一覧（画面の確認に出す。消すのは接頭辞 infra-supra: のキー全部。local-records.ts の clearLocalRecords）。 */
+/** 消すものの一覧（画面の確認に出す。消すのは local-records.ts の clearLocalRecords で、「利用状況を送る」の選択は残す）。 */
 const CLEARED = [
   '遊んでいる途中のプレイ（セーブ・前の試行）',
   '前回の構成',
