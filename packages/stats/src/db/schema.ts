@@ -96,7 +96,7 @@ export const results = table(
 
 export type ResultRow = typeof results.$inferInsert;
 
-/** 利用の記録（D-262・prd/15 §5.7）。出来事 1 件 1 行。90 日で消す（purge-events.ts）。🔒 IP・端末の情報の列は持たない。 */
+/** 利用の記録（D-262・prd/15 §5.7）。出来事 1 件 1 行。期限を決めずに残す（D-265）。🔒 IP・端末の情報の列は持たない。 */
 export const events = table(
   'events',
   {
@@ -121,7 +121,7 @@ export const events = table(
       'events_type_check',
       sql`${t.type} in (${sql.raw(EVENT_TYPES.map((x) => `'${x}'`).join(', '))})`,
     ),
-    // 古い行を消す・期間で数える
+    // 期間で数える
     index('events_created_at_idx').on(t.createdAt),
   ],
 );
