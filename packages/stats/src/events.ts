@@ -14,12 +14,9 @@ export const MAX_EVENTS_PER_VISIT = 200;
 
 /**
  * 全体で 1 日（UTC）に受ける件数の上限。visitId は送る側が決めるので、訪問ごとの上限だけでは量を止められない。
- * 約 300 プレイ分。保存は 90 日なので、上限まで毎日送られても 45 万行で頭打ちになる。
+ * 約 300 プレイ分。期限を決めずに残す（D-265）ので、上限まで毎日送られると 1 年で約 180 万行になる。
  */
 export const MAX_EVENTS_PER_DAY = 5_000;
-
-/** 保存する日数。過ぎた行は purge-events.ts が消す（プライバシーポリシーに書く期間と合わせる）。 */
-export const EVENT_RETENTION_DAYS = 90;
 
 /** 記録する月の上限（どのシナリオも 12 か月）。 */
 const MAX_MONTH = 12;

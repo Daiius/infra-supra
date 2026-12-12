@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eventRecordOf, type EventSubmission } from '../events.ts';
-import { drizzleEventsRepo, purgeOldEvents } from './events.ts';
+import { drizzleEventsRepo } from './events.ts';
 
 const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const id = (n: number) =>
@@ -35,9 +35,6 @@ const add = (visit: number, seq: number, event: EventSubmission['event']) =>
   drizzleEventsRepo(db).insert(
     eventRecordOf({ visitId: id(visit), seq, app: 'ecc213c', event }),
   );
-const count = async () =>
-  (await client.query<{ n: number }>('select count(*)::int n from events'))
-    .rows[0]!.n;
 
 describe('利用の記録の DB の層（PGlite）', () => {
   it('1 行足し、同じ訪問の同じ番号は足さない', async () => {
@@ -58,17 +55,6 @@ describe('利用の記録の DB の層（PGlite）', () => {
         props: setup,
       },
     ]);
-  });
-
-  it('保存の期間を過ぎた行だけを消す', async () => {
-    await add(1, 0, { type: 'setup_viewed' });
-    await add(1, 1, { type: 'setup_viewed' });
-    await client.query(
-      `update events set created_at = now() - interval '91 days' where seq = 0`,
-    );
-    expect(await purgeOldEvents(db)).toBe(1);
-    expect(await count()).toBe(1);
-    expect(await purgeOldEvents(db)).toBe(0);
   });
 
   it('sql/events-funnel.sql が段階ごとの数を出す', async () => {
