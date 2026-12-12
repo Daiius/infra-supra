@@ -338,6 +338,18 @@ resume   = Σ_b share_b × asleep_b                       止まっている DB 
   コンテナの 5% の閾値に遠く届かない。Neon の再開は数百 ms で冷えた起動より短い。Aurora の再開（約 15 秒）は前提の文で出す。
 - 時間帯は課金（動いている時間）だけに使い、同時接続などの容量の判定は `peakHourFactor` のまま。
 
+### 3.5.2 負荷で伸びる DB（`managed-db` の `autoscale`。Aurora Serverless v2。D-260）
+
+```
+units_b        = share_b × 問い合わせの件数 × cpuMsPerQuery / 1000 / S_b / vcpuPerUnit     区間 b の CPU に要る容量
+instance-hours = 730 × capacityUnits × awake + Σ_b max(0, units_b − capacityUnits) × hours_b
+```
+
+- 下限（`capacityUnits`）を超えた分だけを足す。下限を超えるほど混む区間では DB は止まらないので、awake（§3.5.1。止まらない DB は 1）は下限の分にだけ掛ける。
+- 容量は小数のまま積む（Aurora の容量は毎秒測る小数で、刻みの切り上げはしない）。
+- 最も混む区間の units_b ÷ 下限を、前提 `db:capacity:<ノード>`（超えると費用が増える）として使用率で出す。
+- 数えないもの: メモリの不足で伸びる分（よく読むデータの割合に根拠が無い）・背景の処理・伸び縮みの遅れ。どれも低めの側。
+
 ### 3.6 `object-storage`
 
 ```

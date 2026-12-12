@@ -204,6 +204,20 @@ export const NodeKindSchema = z.discriminatedUnion('kind', [
     kind: z.literal('managed-db'),
     capacityUnits: Pos.default(1),
     pauseAfterIdleSeconds: Pos.optional(),
+    /**
+     * 負荷で伸びる容量（Aurora Serverless v2。D-260・prd/04 §3.5.2）。時間帯の区間ごとに、DB の CPU に要る単位の数が capacityUnits を
+     * 超えた分だけ時間課金に足す。省略は伸びない（固定の大きさのインスタンス）。
+     */
+    autoscale: z
+      .object({
+        /** 問い合わせ 1 件の DB の CPU（ms。仮定）。 */
+        cpuMsPerQuery: Pos,
+        /** 容量 1 単位の vCPU（仮定）。 */
+        vcpuPerUnit: Pos,
+        /** 単位の名前（前提の文に出す。「ACU」）。 */
+        unitName: z.string().min(1),
+      })
+      .optional(),
   }),
   /**
    * 処理の量の単位で課金する DB（Aurora DSQL 型）。DB に届く 1 件を unitsPerRequest 単位と数える（仮定。catalog の構成が値を持つ）。

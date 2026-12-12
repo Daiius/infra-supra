@@ -538,6 +538,40 @@ describe('部品の選択で足した振る舞い', () => {
     expect(at(1.5) - at(1)).toBeCloseTo(reads * 75, 3);
   });
 
+  it('負荷で伸びる DB（Aurora Serverless v2・D-260）: DB の CPU に要る容量が下限を超えた分だけ時間課金に足し、止まる設定の下限の分はそのまま', () => {
+    const node = (cpuMsPerQuery?: number, pauseAfterIdleSeconds?: number) => ({
+      id: 'a',
+      label: 'a',
+      config: {
+        kind: 'managed-db' as const,
+        capacityUnits: 0.5,
+        ...(pauseAfterIdleSeconds ? { pauseAfterIdleSeconds } : {}),
+        ...(cpuMsPerQuery
+          ? { autoscale: { cpuMsPerQuery, vcpuPerUnit: 0.25, unitName: 'ACU' } }
+          : {}),
+      },
+    });
+    const run = (...a: Parameters<typeof node>) =>
+      sim([node(...a)], { api: ['a'] }).a!;
+    const hours = (u: ReturnType<typeof run>) => u.resources['instance-hours']!;
+    const queries = w.classes.api.count * w.classes.api.perRequest.queries;
+    expect(queries).toBeGreaterThan(0);
+    // ちょうど units 単位ぶんの CPU を使う問い合わせの重さ（区間が月全体の 1 つのとき）
+    const msFor = (units: number) =>
+      (units * 0.25 * 730 * 3600 * 1000) / queries;
+    const light = run(msFor(0.1));
+    expect(light.peakCapacityUnits).toBeCloseTo(0.1, 9);
+    expect(hours(light)).toBeCloseTo(730 * 0.5, 9);
+    const heavy = run(msFor(2));
+    expect(heavy.peakCapacityUnits).toBeCloseTo(2, 9);
+    expect(hours(heavy)).toBeCloseTo(730 * 2, 6);
+    expect(hours(run(msFor(2), 300))).toBeCloseTo(
+      hours(run(undefined, 300)) + 730 * 1.5,
+      6,
+    );
+    expect(run().peakCapacityUnits).toBeUndefined();
+  });
+
   it('止まる DB: 動いている割合は λT / (1 + λT)、時間課金は容量の単位の数を掛ける。止まらない DB は 730 時間', () => {
     const node = (pauseAfterIdleSeconds?: number) => ({
       id: 'a',
