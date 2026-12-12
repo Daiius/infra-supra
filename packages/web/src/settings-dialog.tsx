@@ -1,7 +1,8 @@
 // 設定のダイアログ（D-147）。ヘッダーの歯車から開く。遊び方を見る・利用状況を送るか（D-265）・ローカルの記録を消す（確認つき）・プライバシーポリシー（D-153）。
 import { BookOpen, Settings, ShieldCheck, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { setUsageAllowed, usageAllowed } from './local-records.ts';
+import { usageAllowed } from './local-records.ts';
+import { changeUsageAllowed } from './usage-client.ts';
 
 /** 消すものの一覧（画面の確認に出す。消すのは接頭辞 infra-supra: のキー全部。local-records.ts の clearLocalRecords）。 */
 const CLEARED = [
@@ -133,7 +134,7 @@ export function SettingsDialog({
                   checked={usage}
                   aria-describedby="settings-usage-note"
                   onChange={(e) => {
-                    setUsageAllowed(e.target.checked);
+                    changeUsageAllowed(e.target.checked);
                     setUsage(e.target.checked);
                   }}
                 />

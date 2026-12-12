@@ -5,6 +5,7 @@
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { OG_IMAGE_TOKEN, ogImageUrl } from './src/og-meta.ts';
@@ -106,6 +107,44 @@ function siteFiles(siteUrl: string | undefined, stats: boolean): Plugin {
   };
 }
 
+/** ビルドするコミットの SHA。Vercel はビルドの環境変数で渡す。無ければ git に聞く（どちらも無ければ undefined）。 */
+function buildCommit(): string | undefined {
+  const fromVercel = process.env.VERCEL_GIT_COMMIT_SHA;
+  if (fromVercel) return fromVercel;
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * 画面の版（コミットの SHA）を index.html の meta に入れる（利用状況の送信が読む。D-266）。ビルドのときだけ入れるので、
+ * 開発サーバーからは送られない。JS に埋めないのは、中身の変わらない JS の名前をコミットごとに変えないため。
+ */
+function appCommitMeta(): Plugin {
+  return {
+    name: 'app-commit-meta',
+    apply: 'build',
+    transformIndexHtml: () => {
+      const commit = buildCommit();
+      return commit && /^[0-9a-f]{40}$/.test(commit)
+        ? [
+            {
+              tag: 'meta',
+              attrs: { name: 'app-commit', content: commit },
+              injectTo: 'head',
+            },
+          ]
+        : [];
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, repoRoot, '');
   const [bindHost = '127.0.0.1', bindPort = '5173'] = (
@@ -124,6 +163,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       watchWorkspacePackages(),
       ogImageMeta(env.VITE_SITE_URL),
+      appCommitMeta(),
       siteFiles(env.VITE_SITE_URL, statsFlag(env.VITE_STATS_ENABLED)),
     ],
     // og.html（OGP の画像の書き出し用。D-191）は dev でだけ開く。build の input は既定の index.html だけなので本番には含めない
