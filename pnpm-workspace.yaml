@@ -14,3 +14,7 @@ overrides:
   # GHSA-mrhx-c7xc-m3w5（zod < 4.6.6。3.x に修正版が無い）: @vercel/config 0.14.1 が ^3.22.0 を求める。
   # 求める範囲の外（メジャー違い）へ上げている。@vercel/config の中の zod の使い方は z.object・z.string().regex だけ
   '@vercel/config>zod': ^4.6.6
+  # GHSA-p4f5-76q4-ffq7（vite 8.3.7 へ上げる）のため。vite 8.3.7 は rolldown ~1.2.18 を求め、そのままだと 1.2.19 に解決され、
+  # 1.2.19 から入った @rolldown/binding-wasm32-wasi が @emnapi/core・@emnapi/runtime のプレリリース（2.0.0-beta.2）を連れてくる。
+  # 同じ範囲の中で wasm の binding を持たない 1.2.18 に留める。vite を次に上げるとき（rolldown の範囲が変わるとき）に外す。
+  'vite>rolldown': 1.2.18
