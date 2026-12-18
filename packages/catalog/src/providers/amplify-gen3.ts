@@ -18,6 +18,11 @@ export const AMPLIFY_GEN3_SOURCES = {
     'https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSAmplifyGen3/current/index.json',
   ),
   gen3Pricing: src('https://aws.amazon.com/amplify/pricing/'),
+  // 起きている間の最小が 0.5 BCU と書かれていることの出典（D-267・prd/11 §29）
+  gen3PricingBcu: {
+    url: 'https://aws.amazon.com/amplify/pricing/',
+    retrievedAt: '2026-12-19',
+  },
   gen3Plans: src(`${DOCS}/pricing.html`),
   gen3Quotas: src(`${DOCS}/quotas-chapter.html`),
   gen3Announce: src(
@@ -352,16 +357,21 @@ function gen3Plan(t: Tier, cloudwatchLogs: MeterInput): PlanInput {
           'Amplify Gen 3 のバックエンドは BCU 時間（1 BCU は約 2 GiB のメモリと CPU）で数えます。DB・Data API・認証を合わせた量で、負荷に合わせて増減し、5 分使われないと眠って数えなくなります（次の要求で数秒で起きる）',
         interpretation: {
           adopted:
-            '起きている間は 0.5 BCU とみなし、負荷で大きくなる分は計算しません。土台の Aurora Serverless v2 の最小の単位（0.5 ACU）と同じ値です。起きている割合は DB に届く件数の到着率から出します（Aurora の 0 ACU・Neon と同じ式）',
+            '起きている間は公式の最小の 0.5 BCU とみなし、負荷で大きくなる分は計算しません。起きている割合は DB に届く件数の到着率から出します（Aurora の 0 ACU・Neon と同じ式）',
           rejected: [
             {
               reading: '起きている間は上限（既定の 1 BCU）ぶんを数える',
               reason:
-                '文書は負荷に合わせて増減すると書いています。最小の値は公式に記載がなく、0.5 BCU は仮定です（1 BCU なら BCU 時間は 2 倍）',
+                '料金ページは、起きている間の最小は 0.5 BCU で、負荷に合わせて上限まで増えると書いています（1 BCU なら BCU 時間は 2 倍）',
             },
           ],
         },
-        sourceIds: ['gen3Plans', 'gen3Capacity', 'gen3Resilience'],
+        sourceIds: [
+          'gen3PricingBcu',
+          'gen3Plans',
+          'gen3Capacity',
+          'gen3Resilience',
+        ],
       },
       {
         id: 'no-realtime',
