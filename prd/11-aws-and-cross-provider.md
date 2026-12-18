@@ -1,7 +1,7 @@
 # 11. AWS の追加と、事業者をまたぐ構成（Netlify・Neon・Google Cloud・Bunny を含む）
 
 > 状態: **論点は決定済み（2026-11-01・D-50）・段 1（AWS・D-51）と段 2 の最初の組（Vercel・AWS + 画像だけ Cloudflare・D-52・§2.5・§3.6）を実装した**。
-> その後、Aurora 系（§11・D-51 の追記）・CloudFront の定額（§12・D-61。AX-07 の改め）・OpenNext（§13・D-63・D-66）・Netlify（§14・D-71）・DB だけ Neon（§15・D-77）・Google Cloud（§16・D-88）・さくらの VPS の前の Cloudflare のプロキシ（§17・D-91）・実行ごとのログの費用（§18・D-92）・転送の安い従量の CDN の Bunny（§23・D-98）も実装した。2026-11-03 の料金の再確認は §24（D-110）。§0〜§8 は草案のときの文で、今の形は §9 以降。
+> その後、Aurora 系（§11・D-51 の追記）・CloudFront の定額（§12・D-61。AX-07 の改め）・OpenNext（§13・D-63・D-66）・Netlify（§14・D-71）・DB だけ Neon（§15・D-77）・Google Cloud（§16・D-88）・さくらの VPS の前の Cloudflare のプロキシ（§17・D-91）・実行ごとのログの費用（§18・D-92）・転送の安い従量の CDN の Bunny（§23・D-98）も実装した。料金の再確認は §24（2026-11-03・D-110）・§26（2026-11-22・D-230）・§29（AWS だけ・2026-12-19・D-267）。§0〜§8 は草案のときの文で、今の形は §9 以降。
 > 未取得・未決の残りは [open-issues](./_grilling/open-issues.md) に集めた。ユーザーの依頼「AWS の追加や部品の構成も追加したい。事業者をまたいだリソースの選定
 > （DB だけ Cloudflare だが Vercel + Next.js など）も入れてみたい」に対し、今までの積み重ね（prd/06・07 §11・10 §3、D-20・D-24・D-31・D-37・D-44〜D-48）の上に載せるならどうするかの案。
 > 料金・制限の数値は §1.5・§2.1 に**公式で確かめたものだけ**を出典 URL と取得日（2026-11-01）つきで書く。確かめていないことは「未確認」「推測」と書く。
@@ -532,7 +532,7 @@ D-41・D-45 と同じ: **事実として間違っていないが、それだけ�
 | 0 ACU と自動停止 | 最小の容量を 0 ACU にすると、ユーザーの接続が指定の時間（最短 300 秒・既定も 300 秒）無いと止まり、止まっている間はインスタンスの料金が 0。再開はふつう約 15 秒、24 時間を超えて止まると 30 秒以上。RDS Proxy を付けると止まらない。0 にしないときの最小は 0.5 ACU | [auto-pause](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html) |
 | DSQL の料金（東京） | $0.00001 / DPU（$10 / 100 万 DPU）・保存 $0.40/GB 月。毎月 10 万 DPU と 1 GB は無料（常時無料） | Price List API（AuroraDSQL・2026-09-11）・[DSQL の料金](https://aws.amazon.com/rds/aurora/dsql/pricing/)・[RDS の無料](https://aws.amazon.com/rds/free/) |
 | DSQL の DPU | SQL の処理（ComputeDPU）と保存の読み書き（ReadDPU・WriteDPU）などの量。**1 件あたりの DPU は書かれていない**。料金ページに「10 万 DPU ≈ TPC-C 由来の 70 万トランザクション（読み 95%）」の例 | [DSQL の料金](https://aws.amazon.com/rds/aurora/dsql/pricing/) |
-| DSQL の制約 | 一時テーブル・トリガー・PL/pgSQL が無い。1 トランザクションで変更できる行は 3,000 まで・DDL と DML は別のトランザクション。分離レベルは Repeatable Read に固定・楽観的な並行制御で競合すると再試行。接続は 1 時間で切れる | [PostgreSQL との違い](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql-compatibility-unsupported-features.html) |
+| DSQL の制約 | 一時テーブル・トリガー・PL/pgSQL が無い（PL/pgSQL とトリガーは後から対応した。§29）。1 トランザクションで変更できる行は 3,000 まで・DDL と DML は別のトランザクション。分離レベルは Repeatable Read に固定・楽観的な並行制御で競合すると再試行。接続は 1 時間で切れる | [PostgreSQL との違い](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql-compatibility-unsupported-features.html) |
 
 扱い（判断）:
 
@@ -1705,7 +1705,7 @@ Hosting の料金・制限（$0.15/GB・SSR $0.30 / 100 万・$0.20 / GB 時間�
 |---|---|---|
 | 配信の込みを超えたとき（Pro・Pro Plus） | 文書「Pricing and spend limits」: 3 倍、または 3 回続くと**止まる** | 料金ページ: 硬い上限ではなく、数か月続くと少し**遅くなる**ことがある（同じ日の取得で食い違う） |
 | Basic の DB の保存 | 1 つ 1 GiB で止まる | 文書はアカウントで 2 GB 月・料金ページは 1 つ 1 GB |
-| 起きている間の BCU | **0.5**（土台の Aurora の最小と同じ。仮定） | 既定の上限の 1 BCU（BCU 時間は 2 倍） |
+| 起きている間の BCU | **0.5**（土台の Aurora の最小と同じ。仮定だったが、料金ページに最小の値として書かれた。§29） | 既定の上限の 1 BCU（BCU 時間は 2 倍） |
 | 関数のメモリ・同時の処理 | 2 GB・1 件（高めの側。仮定） | 実際に使った量だけ |
 | ビルド | 2 vCPU と仮定して CPU だけ数える。静的なページのビルドし直しだけ | マシンの大きさの記載なし |
 | Data API への要求 | CDN のリクエストに数えない（別の口。転送は数える） | 数えるかの記載なし |
@@ -1804,3 +1804,41 @@ AWS の 3 つ目の構成（事業者の id は `aws-lambda-web`。従量・プ�
 ### 28.6 確かめられなかったこと
 
 無料枠が当たるか・仕事の無い環境が残る時間・先に増やす余裕分の量・VPC の connector を通る転送の量（同じリージョンの中の転送の料金がかかるが数えていない）・Compute Savings Plans が効くか（確約の部品には入れていない）。
+
+## 29. 料金の再確認（AWS・2026-12-19・D-267）
+
+> §24・§26 の続き。対象は AWS だけ（issue #229）。catalog の `providers/aws.ts`・`amplify-gen3.ts` の全サービスを、公式の料金表・料金ページ・文書で突き合わせ直した。
+> **単価・無料枠・込みの量・確約の割引・制限の数値に差は無かった。** 直したのは説明の文と出典だけで、計算の結果は変わらない。
+
+### 29.1 方法
+
+- 単価は Price List API の東京の料金表（グローバルの CloudFront・Route 53・Amplify Gen 3 は全体の料金表）と Savings Plans の料金表（版 2026-12-18）を直接読んだ。
+- 無料枠・定額のプラン・制限は、出典に挙げた公式のページを全部取り直して読んだ（どの URL も生きている）。
+- 2026-11-22 以降の What's New（対象のサービスの分）と、Lambda・CloudFront・DynamoDB・Aurora DSQL の変更の記録を見た。対象の単価を変える発表は無かった。`scheduledChanges` は AWS には無く、足す予告も無い。
+
+### 29.2 差あり（直したもの）
+
+| 項目 | 前 | 今（2026-12-19 取得） | 計算への影響 | 出典 |
+|---|---|---|---|---|
+| Aurora DSQL の互換の注意 | 一時テーブル・トリガー・PL/pgSQL が無い | PL/pgSQL は 2026-11-19、トリガーは 2026-12-17 に対応。一時テーブルは今も無い。3,000 行・Repeatable Read・接続 1 時間は同じ | なし | [リリースノート](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/release-notes.html)・[PostgreSQL からの移行](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql-compatibility-migration-guide.html)（前の出典の URL はここへ転送される） |
+| Amplify Gen 3 の起きている間の BCU | 最小の記載が無く、0.5 BCU は仮定 | 料金ページに「While your backend is awake, the minimum capacity is 0.5 BCUs」。値は同じで、仮定でなくなった（§27.4） | なし | [Amplify の料金](https://aws.amazon.com/amplify/pricing/) |
+| Aurora の自動バックアップの保持の既定 | 1 日 | CLI・API で作ると 1 日、コンソールで作ると 7 日。モデルは 1 日のまま（29.4） | なし | [Aurora のバックアップ](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Backups.html) |
+| CloudFront の定額のログ | どのプランもログの取り込みが込み | アクセスログ・WAF のログは Pro 以上。Free には無い | なし（CloudFront のログは数えていない） | [定額のプラン](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html) |
+| DynamoDB の料金ページの URL | `/dynamodb/pricing/on-demand/` | `/dynamodb/pricing/` へ転送される。受信が無料・月 100 GB の無料の転送の記述は同じ | なし | [DynamoDB の料金](https://aws.amazon.com/dynamodb/pricing/) |
+
+### 29.3 確認できなかったもの（値・文は変えていない）
+
+- Amplify Gen 3 の超過の課金の上限が「月 $300 まで」であること。今の料金ページ・文書には、上限を自分で決められることだけが書かれ、額が無い。
+- 画像の最適化（Amplify Hosting）の料金。専用の行は今も無い（未取得のまま）。
+- Amplify Gen 3 の配信の込みを超えたときの扱い。料金ページ（遅くなることがある）と文書（止まる）の食い違いは同じ（§27.4 の読みのまま）。
+- §28.6 の残り: Lambda Web Functions に無料枠が当たるか・仕事の無い環境が残る時間。Compute Savings Plans は、東京の料金表に Web Functions の行が無い（今は当たらないと読める）。
+
+### 29.4 人の判断が要るもの
+
+- **Aurora の既定の保持を 7 日とみなすか。** RDS はコンソールの既定（7 日）で持っていて、Aurora だけ CLI・API の既定（1 日）になっている。7 日にすると、既定のままで受託の要件 `db-pitr`（7 日戻せる）を満たし、部品「DB のバックアップ」を選ぶ意味も無くなる。遊びの釣り合いが変わるので変えていない。
+
+### 29.5 見つけた候補（足していない）
+
+- Database Savings Plans（Aurora Serverless・Aurora DSQL・DynamoDB・RDS が対象。1 年・前払いなし）。
+- Fargate の Compute Savings Plans（東京・1 年・前払いなし: x86 は vCPU $0.042976・メモリ $0.0047005、ARM は $0.03185・$0.00348 / 時間）。catalog の注記は「確かめていない」のまま。
+- EC2 の T9g・C9g など新しい世代、Route 53 の Advanced Hosted Zones（月 $5.00 の上乗せ）。

@@ -21,6 +21,8 @@ const backupSrc = (url: string) => ({ url, retrievedAt: BACKUP_R });
 /** 確約の割引（リザーブドインスタンス・Savings Plans）を確かめた日（D-97）。 */
 const COMMIT_R = '2026-11-02';
 const commitSrc = (url: string) => ({ url, retrievedAt: COMMIT_R });
+/** 料金と文の再確認で直した項目の取得日（D-267・prd/11 §29）。 */
+const RECHECK_R = '2026-12-19';
 /** 解析の実行先（EC2・Fargate）を確かめた日（D-247）。 */
 const ANALYSIS_R = '2026-11-25';
 /**
@@ -136,7 +138,7 @@ const common = {
 
 /** CloudFront の定額のプランの共通の注記と事実（D-61・2026-11-01 取得）。 */
 const FLAT_NOTES = [
-  'WAF・DDoS の保護・Route 53・TLS 証明書・CloudFront Functions・ログの取り込みが込み。Lambda@Edge は従量',
+  'WAF・DDoS の保護・Route 53・TLS 証明書・CloudFront Functions が込み。ログの取り込みは Pro 以上だけ込みです（Free は対象外。2026-12-19 確認）。Lambda@Edge は従量',
   'S3 Standard の保存のクレジット（Free 5 GB・Pro 50 GB・Business 1 TB・Premium 5 TB）は数えていません（費用は高めの側）',
   '1 プランは 1 distribution です。Free は 1 アカウントで 3 つまでです。このモデルは CloudFront を 1 つの distribution にまとめます',
   '東京での違いの記述は見当たりません（未確認）',
@@ -412,6 +414,11 @@ export const aws: PriceBookInput = {
     auroraBackups: backupSrc(
       'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Backups.html',
     ),
+    // 保持の既定は作り方で違う（CLI・API は 1 日、コンソールは 7 日。D-267）
+    auroraBackupDefault: {
+      url: 'https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Backups.html',
+      retrievedAt: RECHECK_R,
+    },
     dynamodbPitr: backupSrc(
       'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery_Howitworks.html',
     ),
@@ -433,9 +440,11 @@ export const aws: PriceBookInput = {
     // 版（publicationDate）: AuroraDSQL 2026-09-11
     dsqlPrices: priceList('AuroraDSQL'),
     dsqlPricing: src('https://aws.amazon.com/rds/aurora/dsql/pricing/'),
-    dsqlCompat: src(
-      'https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql-compatibility-unsupported-features.html',
-    ),
+    // 前の URL（…-compatibility-unsupported-features.html）はこのページへ転送される。PL/pgSQL は 2026-11-19、トリガーは 2026-12-17 に対応（D-267）
+    dsqlCompat: {
+      url: 'https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql-compatibility-migration-guide.html',
+      retrievedAt: RECHECK_R,
+    },
     // PITR（D-258）。版（publicationDate）: AuroraDSQL 2026-12-10
     dsqlPitrPrices: { ...priceList('AuroraDSQL'), retrievedAt: '2026-12-12' },
     dsqlPitr: {
@@ -492,9 +501,10 @@ export const aws: PriceBookInput = {
     ec2DataTransfer: src('https://aws.amazon.com/ec2/pricing/on-demand/'),
     // DB（DynamoDB・Aurora）から別の事業者（Vercel の関数）への応答の転送（2026-11-03 に原文で確認。D-114 段 2）。
     // DynamoDB・Aurora の料金ページに外への転送の単価の表は無く、AWS 共通の Data Transfer Out（AWSDataTransfer の版 2026-09-16）の適用と読む
+    // 前の URL（…/pricing/on-demand/）はこのページへ転送される（D-267）
     dynamodbTransfer: {
-      url: 'https://aws.amazon.com/dynamodb/pricing/on-demand/',
-      retrievedAt: '2026-11-03',
+      url: 'https://aws.amazon.com/dynamodb/pricing/',
+      retrievedAt: RECHECK_R,
     },
     auroraTransfer: {
       url: 'https://aws.amazon.com/rds/aurora/pricing/',
@@ -1519,12 +1529,23 @@ export const aws: PriceBookInput = {
           resource: 'backup-gb-month',
           unit: 'gb-month',
           premise:
-            'Aurora の自動バックアップは常に有効（止められない）で、保持の既定は 1 日です（1〜35 日）。保持 1 日なら課金されず、延ばすとクラスターの大きさまでは無料、超えた分が $0.023 / GB 月です（東京）。保持の期間の任意の時点に戻せます',
+            'Aurora の自動バックアップは常に有効（止められない）で、保持は 1〜35 日です（既定は CLI・API で作ると 1 日、コンソールで作ると 7 日）。保持 1 日なら課金されず、延ばすとクラスターの大きさまでは無料、超えた分が $0.023 / GB 月です（東京）。保持の期間の任意の時点に戻せます',
+          interpretation: {
+            adopted: 'CLI・API の既定の保持 1 日（課金なし）とみなします',
+            rejected: [
+              {
+                reading: 'コンソールの既定の 7 日とみなす',
+                reason:
+                  '費用の差は小さい一方で、戻せる日数が 7 日になり要件の判定が変わるので、1 日のままにしています（7 日は部品で選べます）',
+              },
+            ],
+          },
           pricing: { model: 'flat', per: 1, unitPrice: 0.023 },
           sourceIds: [
             'rdsBackupPrices',
             'auroraBackupStorage',
             'auroraBackups',
+            'auroraBackupDefault',
           ],
         },
       ],
@@ -1549,7 +1570,7 @@ export const aws: PriceBookInput = {
         {
           id: 'compat',
           premise:
-            'Aurora DSQL は PostgreSQL 互換ですが、一時テーブル・トリガー・PL/pgSQL が無く、1 つのトランザクションで変更できる行は 3,000 までです。分離レベルは Repeatable Read に固定で、競合すると再試行が要ります（楽観的な並行制御）。接続は 1 時間で切れます',
+            'Aurora DSQL は PostgreSQL 互換で、PL/pgSQL の関数とトリガーも使えますが、一時テーブルは無く、1 つのトランザクションで変更できる行は 3,000 までです。分離レベルは Repeatable Read に固定で、競合すると再試行が要ります（楽観的な並行制御）。接続は 1 時間で切れます',
           sourceIds: ['dsqlCompat'],
         },
       ],

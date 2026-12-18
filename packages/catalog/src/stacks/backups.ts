@@ -80,7 +80,7 @@ const RDS: Profile = {
 const AURORA: Profile = {
   default: {
     pitrDays: 1,
-    text: 'Aurora の自動バックアップは既定で保持 1 日です（課金なし）。戻せるのは直近 1 日です',
+    text: 'Aurora の自動バックアップを保持 1 日（CLI・API の既定。課金なし）とみなします。戻せるのは直近 1 日です',
   },
   pitr: {
     pitrDays: 7,
