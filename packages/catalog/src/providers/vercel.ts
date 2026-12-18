@@ -7,16 +7,17 @@ const R = '2026-10-31';
 const src = (url: string) => ({ url, retrievedAt: R });
 
 // 2026-11-01 に読み直した（D-48）。Pro の文書・料金の文書・CDN の文書・Flat Rate CDN の文書（いずれも 2026-09 更新）が
-// 「Pro は込み分の代わりに月のクレジット」で揃い、pricing ページの「10M / 1TB included」だけが古い表記として残っている。
+// 「Pro は込み分の代わりに月のクレジット」で揃い、pricing ページの「10M / 1TB included」だけが古い表記として残っていた。
+// 2026-12-19 の再確認（D-268）で、pricing ページの Pro の欄は「Included in Flat Rate CDN」に替わり、食い違いは無くなった。
 const PRO_INTERPRETATION = {
   adopted:
     '資源ごとの込み分はなく、$20 のクレジットがすべての従量に最初の 1 単位から当たります。使い切ったら従量で請求されます。CDN Requests・Fast Data Transfer・Blob Data Transfer は、新しい Pro の既定の Flat Rate CDN では段の定額に込み（D-120）、On-demand CDN を選べば従量です（クレジットが当たる）',
   rejected: [
     {
       reading:
-        'pricing ページの込み分（CDN Requests 月 1,000 万・Fast Data Transfer 月 1 TB）が残り、$20 のクレジットはそれ以外の従量と超過分に当たる',
+        'pricing ページにあった込み分（CDN Requests 月 1,000 万・Fast Data Transfer 月 1 TB）が残り、$20 のクレジットはそれ以外の従量と超過分に当たる',
       reason:
-        'Pro の文書に「The monthly credit applies to all managed infrastructure billable resources from the first unit you use」、料金の文書に「Pro teams get a monthly usage credit instead」とあり、CDN の表の Pro の込み分は「Flat Rate CDN」（申し込み制の定額の段）になっている。2025-09-09 の changelog「Included Pro usage is now credit-based」で込み分をクレジットに置き換えた。pricing ページの込み分の表記は置き換え前のものが残っていると読みます',
+        'Pro の文書に「The monthly credit applies to all managed infrastructure billable resources from the first unit you use」、料金の文書に「Pro teams get a monthly usage credit instead」とあり、CDN の表の Pro の込み分は「Flat Rate CDN」（申し込み制の定額の段）になっている。2025-09-09 の changelog「Included Pro usage is now credit-based」で込み分をクレジットに置き換えた。pricing ページの込み分の表記も、今は「Included in Flat Rate CDN」に替わっています（2026-12-19 確認）',
     },
   ],
 };
@@ -68,12 +69,16 @@ export const vercel: PriceBookInput = {
   retrievedAt: R,
   sources: {
     pricing: src('https://vercel.com/pricing'),
-    // Hobby の ISR の込み分（ISR Reads 1M・ISR Writes 200k / month included）は料金ページだけに書かれている。
-    // docs/pricing の Runtime Cache の行（Hobby 1M / 200K）は同じ値だが、runtime-cache の文書は
-    // 「Runtime cache is billed separately from ISR reads and writes」と別のメーターとしているので出典にしない（2026-11-22 の再確認。D-230）
-    pricingIsrIncluded: {
+    // Pro の CDN Requests・Fast Data Transfer の欄が「Included in Flat Rate CDN」に替わった（2026-12-19 取得。D-268）
+    pricingProCdn: {
       url: 'https://vercel.com/pricing',
-      retrievedAt: '2026-11-22',
+      retrievedAt: '2026-12-19',
+    },
+    // Hobby の ISR の込み分（ISR Reads 1M・ISR Writes 200K / month）。前は料金ページだけにあったが、料金の文書の ISR の表にも
+    // 載った（2026-12-16 更新・2026-12-19 取得。D-268）。料金ページの値も同じ
+    pricingIsrIncluded: {
+      url: 'https://vercel.com/docs/pricing',
+      retrievedAt: '2026-12-19',
     },
     // Pro のクレジットと込み分の扱い（2026-11-01 に読み直した。D-48）。pro-plan は 2026-09-15 更新、他は 2026-09-14 更新
     pro: {
@@ -107,13 +112,24 @@ export const vercel: PriceBookInput = {
       url: 'https://vercel.com/docs/logs/runtime',
       retrievedAt: '2026-11-02',
     },
+    // 次の 2 つは URL が変わった（前の URL はここへ転送される。2026-12-19 取得。D-268）
     observabilityPricing: {
-      url: 'https://vercel.com/docs/observability/limits-and-pricing',
-      retrievedAt: '2026-11-02',
+      url: 'https://vercel.com/docs/observability/observability-plus',
+      retrievedAt: '2026-12-19',
     },
     observabilityUsage: {
-      url: 'https://vercel.com/docs/pricing/observability',
-      retrievedAt: '2026-11-02',
+      url: 'https://vercel.com/docs/manage-and-optimize-observability',
+      retrievedAt: '2026-12-19',
+    },
+    // event の種類と 1 件の要求でできる数の例（2026-12-16 更新・2026-12-19 取得。D-268）
+    observabilityEvents: {
+      url: 'https://vercel.com/docs/observability',
+      retrievedAt: '2026-12-19',
+    },
+    // ISR の書き込みの event は 2027-01-20 から Flat Rate CDN の対象外（2026-12-18・2026-12-19 取得。D-268）
+    observabilityIsrWrites: {
+      url: 'https://vercel.com/changelog/observability-plus-no-longer-counts-cache-writes-as-cdn-requests',
+      retrievedAt: '2026-12-19',
     },
     cdnUsage: {
       url: 'https://vercel.com/docs/manage-cdn-usage',
@@ -226,10 +242,11 @@ export const vercel: PriceBookInput = {
       url: 'https://vercel.com/docs/functions/configuring-functions/duration',
       retrievedAt: '2026-11-23',
     },
-    // Cron Jobs は Vercel Functions を呼ぶので関数の上限がそのまま効く（2026-07-15 更新・2026-11-23 取得。D-234）
+    // Cron Jobs は Vercel Functions を呼ぶので関数の上限がそのまま効く（D-234）。URL が変わった（前の URL はここへ転送される。
+    // 2026-11-05 更新・2026-12-19 取得。D-268）。後継の Schedules（public beta）は扱わない
     cronUsage: {
-      url: 'https://vercel.com/docs/cron-jobs/usage-and-pricing',
-      retrievedAt: '2026-11-23',
+      url: 'https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing',
+      retrievedAt: '2026-12-19',
     },
   },
   allowancePools: [
@@ -708,7 +725,7 @@ export const vercel: PriceBookInput = {
           premise:
             'Vercel Pro は月 $20 のクレジットがすべての従量に最初から当たり、使い切ると使った分だけ請求されます（席の基本料・Flat Rate CDN の段の月額には当てない。余りは繰り越さない）',
           interpretation: PRO_INTERPRETATION,
-          sourceIds: ['pro', 'pricingDocs', 'creditChangelog'],
+          sourceIds: ['pro', 'pricingDocs', 'creditChangelog', 'pricingProCdn'],
         },
       ],
       // Flat Rate CDN（新しい Pro の既定。D-120）。On-demand CDN は構成の部品（CDN の料金）で選ぶ（契約の capacityTiers: off）
@@ -1100,6 +1117,6 @@ export const vercel: PriceBookInput = {
     'CDN（Requests・FDT・Blob Data Transfer）・Fast Origin Transfer・画像の最適化は読者の地域の単価（構成の既定は東京 hnd1）、Active CPU・メモリ・ISR・Blob の保存と操作は関数の地域の単価です（新しいプロジェクトの既定は iad1）。単価は地域の料金のページ（iad1・hnd1）から取りました（D-120）',
     'Active CPU・メモリの既定の単価は iad1 です（最安の地域）。hnd1・kix1 は地域料金として持ちます',
     '関数のログ（Runtime Logs）は課金されません。保持は Hobby 1 時間・Pro 1 日です（D-92。2026-11-02 確認）',
-    'Observability Plus（保持 30 日など）は 100 万 event $1.20 で、2026-04-03 以降に作った・上げた Pro のチームでは既定で有効です（外せる）。1 件の要求で 1 つ以上の event ができるとあるが数え方が書かれていないので、数えません（外した前提。料金未取得。D-92）',
+    'Observability Plus（保持 30 日など）は 100 万 event $1.20 で、2026-04-03 以降に作った・上げた Pro のチームでは既定で有効です（外せる）。1 件の要求で CDN Requests・関数の呼び出し・外の API の呼び出しなどがそれぞれ 1 event になります（CDN の要求の event は Flat Rate CDN に込み。ISR の書き込みの event は 2027-01-20 から別に課金）。このモデルは外した前提で、数えません（D-92。2026-12-19 確認）',
   ],
 };

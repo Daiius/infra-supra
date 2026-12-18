@@ -173,7 +173,7 @@ type Credit = {
 - Vercel Pro（D-48・2026-11-01 取得）: 資源ごとの込み分はなく、月 $20 のクレジットがすべての従量に最初の 1 単位から当たる。
   - 出典: [docs/plans/pro-plan](https://vercel.com/docs/plans/pro-plan) 「The monthly credit applies to all managed infrastructure billable resources from the first unit you use.」
   - 出典: [docs/pricing](https://vercel.com/docs/pricing) 「Pro teams get a monthly usage credit instead」
-  - pricing ページの「10M / 1TB included」は、2025-09-09 の changelog で置き換えられる前の表記として退けた。
+  - pricing ページの「10M / 1TB included」は、2025-09-09 の changelog で置き換えられる前の表記として退けた（2026-12-19 には「Included in Flat Rate CDN」に替わり、食い違いは無くなった。D-268）。
   - CDN の 3 項目（CDN Requests・Fast Data Transfer・Blob Data Transfer）は、新しい Pro の既定の Flat Rate CDN（§7b の容量の段）で払う。従量（On-demand）は構成の部品で選ぶ（D-120。D-48 の「扱わない」を改めた）。
 - `onExhausted`（D-71）: 使い切ったときの挙動。`bill`（既定。超えた分を請求）/ `block`（超えると止まり、超えた分は請求しない。前提の effect は `block`、明細の `breaches` に `credit-exhausted`）。
   - Netlify（D-71・2026-11-02 取得）: 消費の単位が金額でなくクレジット（デプロイ 1 回・GB 時間・GB・1 万リクエスト）なので、補充の 1 クレジットの金額（Pro $10/1,500・Personal $5/500）でメーターを金額に直し、込みのクレジットを金額のクレジットにする。Free は補充が無く `block`（金額は使用率の判定のための換算で、請求は 0）。Personal・Pro は自動の補充を有効にする前提で `bill`。prd/11 §14。

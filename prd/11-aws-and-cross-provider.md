@@ -1842,3 +1842,48 @@ AWS の 3 つ目の構成（事業者の id は `aws-lambda-web`。従量・プ�
 - Database Savings Plans（Aurora Serverless・Aurora DSQL・DynamoDB・RDS が対象。1 年・前払いなし）。
 - Fargate の Compute Savings Plans（東京・1 年・前払いなし: x86 は vCPU $0.042976・メモリ $0.0047005、ARM は $0.03185・$0.00348 / 時間）。catalog の注記は「確かめていない」のまま。
 - EC2 の T9g・C9g など新しい世代、Route 53 の Advanced Hosted Zones（月 $5.00 の上乗せ）。
+
+## 30. 料金の再確認（Vercel・2026-12-19・D-268）
+
+> §24.3・§25・§26 の続き。対象は Vercel だけ（issue #231）。catalog の `providers/vercel.ts` と、ほかのファイルの Vercel の説明の文・出典を、公式の料金ページ・文書・changelog で突き合わせ直した。
+> **単価・込みの量・段・制限の数値に差は無かった。** 直したのは読み方の根拠・説明の文・出典だけで、計算の結果は変わらない。
+
+### 30.1 方法
+
+- 単価は地域の料金の文書（[iad1](https://vercel.com/docs/pricing/regional-pricing/iad1)・[hnd1](https://vercel.com/docs/pricing/regional-pricing/hnd1)。どちらも 2026-09-14 更新のまま）、kix1 の CPU・メモリは [関数の料金](https://vercel.com/docs/functions/usage-and-pricing) の表で確かめた。
+- 込みの量・段・制限は、出典に挙げた Vercel のページを全部取り直して読んだ。どれも開けるが、4 本は別の URL へ転送される（30.2）。
+- changelog は一覧（`/changelog/sitemap.md`）で 2026-11-20 以降の題名を全部見て、料金・制限に関わるものは本文を読んだ。catalog が数えている単価・込みの量を変える発表は無い。
+
+### 30.2 差あり（直したもの）
+
+| 項目 | 前 | 今（2026-12-19 取得） | 計算への影響 | 出典 |
+|---|---|---|---|---|
+| Pro の込みの量の読み方（D-48）の根拠 | 料金ページに「10M / 1TB included」の古い表記が残っている | 料金ページの Pro の欄が「Included in Flat Rate CDN」に替わり、文書との食い違いが無くなった。読み方は同じ | なし | [料金ページ](https://vercel.com/pricing) |
+| Hobby の ISR の込みの量の出典 | 料金ページだけにある | 料金の文書の ISR の表にも「1M/month」「200K/month」が載った。出典を文書に替えた。値は同じ | なし | [料金の文書](https://vercel.com/docs/pricing)（2026-12-16 更新） |
+| Observability Plus の event の数え方 | 書かれていない | 種類（CDN Requests・関数の呼び出し・外の API など）と、1 件の要求でできる数の例がある。ISR の書き込みの event は 2027-01-20 から Flat Rate CDN の対象外（$1.20 / 100 万） | なし（外した前提で数えていない） | [Observability](https://vercel.com/docs/observability)・[changelog](https://vercel.com/changelog/observability-plus-no-longer-counts-cache-writes-as-cdn-requests)（2026-12-18） |
+| Vercel × Aurora の接続の説明 | Marketplace がセキュリティグループも設定する | 今の文書にあるのは IAM のロール・OIDC の信頼・接続の環境変数だけ。前の出典（KB の手順）はこの文書へ転送される | なし | [OIDC と AWS](https://vercel.com/docs/oidc/aws) |
+| Observability（2 本）・Cron Jobs の URL | `/docs/observability/limits-and-pricing`・`/docs/pricing/observability`・`/docs/cron-jobs/usage-and-pricing` | 転送先の `/docs/observability/observability-plus`・`/docs/manage-and-optimize-observability`・`/docs/schedules/cron-jobs/usage-and-pricing` | なし | 左の転送先 |
+
+`scheduledChanges` には足していない。2027-01-20 の変更は、数えていない Observability Plus だけに関わる。
+
+### 30.3 一致したもの（抜粋）
+
+- Pro $20（1 席とクレジット $20 込み）・追加の席 $20・Viewer は無料。クレジットは従量に最初の 1 単位から当たり、月末に消える。
+- Flat Rate CDN の段（込み 1M・1 TB / $20 10M・50 TB / $100 50M・50 TB / $300 150M・50 TB）、覆う資源、対象外の使い方、超えたら次の請求の期間から上の段（2026-12-16 更新）。新しい Pro で既定なのは changelog（2026-09-08）の記述のまま。
+- ビルド $0.0035 / CPU minute・分に切り上げ・新しい Pro の既定は Elastic（4〜30 vCPU）。2026-12-04 に 14 vCPU の大きさが増えたが、最小は 4 のまま。既存の Pro の Standard が 2026-11-25 から従量になった件は、新しい Pro を前提にするモデルに影響しない。
+- 関数の最大の実行時間（Hobby 300 秒・Pro 800 秒・1,800 秒は今も Beta）、WebSocket、ログの保持（1 時間・1 日）、Hobby の 1 日 100 デプロイ。
+
+### 30.4 確認できなかったもの（値・文は変えていない）
+
+- Flat Rate CDN の段の月額に $20 のクレジットが当たるか（§25.4 のまま。記載なし）。
+- Fast Origin Transfer と画像の最適化の単価が、どの地域で決まるか（§25.4 のまま）。CDN の文書は「varies by the region where requests originate」とだけ書く。
+- Vercel の関数と AWS の DB が同じリージョンのときの転送・Marketplace の Aurora の公開の設定（どちらも記載なし）。
+
+### 30.5 人の判断が要るもの
+
+- **Observability Plus を数えるか。** 2026-04-03 以降の新しい Pro では既定で有効なので、外さなければ費用がかかる。event の数え方が文書で分かるようになり、概算はできる。ただし、今の「外した前提」を変えると Vercel Pro の費用が上がり、遊びの釣り合いも変わる。
+
+### 30.6 見つけた候補（足していない）
+
+- Pro の最初の 1 年のドメイン無料（対象の 16 の TLD に `.com` は無い。[文書](https://vercel.com/docs/domains/free-domain-with-pro)）。
+- Vercel Schedules（Cron Jobs の後継。public beta。Pro は実行 100 万回 $5・作成 100 万回 $10 から。[changelog](https://vercel.com/changelog/vercel-schedules-is-now-in-public-beta)）。
