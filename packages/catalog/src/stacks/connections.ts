@@ -536,19 +536,19 @@ export const CONNECTION_RULES: readonly ConnectionRule[] = [
     ),
     partRefs: ['fact:aws:data-transfer-out:aurora-out'],
     basis:
-      'Vercel の Marketplace の Aurora PostgreSQL は、設定の手順で DB を作り、セキュリティグループ・IAM のロール・OIDC の信頼を Marketplace が設定する。' +
+      'Vercel の Marketplace の Aurora PostgreSQL は、設定の手順で DB を作り、IAM のロール・OIDC の信頼・接続の環境変数を Marketplace が設定する。' +
       '関数は OIDC で得た一時的な認証で RDS の IAM 認証のトークンを作り、クラスターのエンドポイント（PGHOST）に Postgres（TCP）でつなぐ（接続のプールを使う）。請求は AWS。' +
       'Vercel の Pro では VPC の中へつなぐ手段（Secure Compute）が無いので、公開の口（公開のエンドポイント + IAM 認証）とみなす（推測。Marketplace の文書に公開の設定の記載は無い）。' +
       'IP を絞る形（Static IPs）は段 3。関数の地域と DB の地域の違いによる遅延は計算しない（CP-08）',
     sources: [
       ...at('2026-11-03', [
         'https://vercel.com/marketplace/aws',
-        'https://vercel.com/kb/guide/connect-next-js-to-amazon-aurora-postgresql-using-vercel-marketplace',
-        'https://vercel.com/docs/oidc/aws',
         'https://vercel.com/docs/networking/secure-compute',
         'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html',
         'https://aws.amazon.com/rds/aurora/pricing/',
       ]),
+      // 前に挙げていた KB の手順は、この文書の「Query an AWS RDS instance」へ転送される（D-268）
+      ...at('2026-12-19', ['https://vercel.com/docs/oidc/aws']),
     ],
   },
   // ---- Cloudflare の Worker から他の事業者の DB（D-114 段 2b・2026-11-04 のユーザーの決定）----

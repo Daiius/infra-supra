@@ -381,6 +381,8 @@ describe('許した組（接続の規則から導く。D-114）', () => {
           '2026-11-04',
           // 解析の実行先の EC2・Fargate・Compute Engine の送り出し（D-247）
           '2026-11-25',
+          // Vercel と AWS の OIDC の文書（Aurora の手順の転送先。D-268）
+          '2026-12-19',
         ]).toContain(s.retrievedAt);
       }
     }
