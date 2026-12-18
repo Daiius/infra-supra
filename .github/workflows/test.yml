@@ -48,9 +48,45 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:sweep
 
+  # 下の migrations の job が要る変更かを調べる（Postgres・Redis を起動する前に決めるため、job を分ける）。
+  stats-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      base: ${{ steps.diff.outputs.base }}
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      # 上の test の job と同じ固定。比べる元を調べるので履歴を全部取る
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # 比べる元: main への push なら 1 つ前、ほかは main との分かれ目
+      - id: diff
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" ]; then
+            base=$(git rev-parse HEAD^1)
+          else
+            base=$(git merge-base HEAD "origin/$DEFAULT_BRANCH")
+          fi
+          # 集計のサーバーと表・その依存（lockfile など）・この workflow 自身。
+          # game・catalog・estimator は入れない（表の形を変えない。サーバーでの計算は test の job が確かめる）
+          paths=(packages/stats package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json .github/workflows/test.yml)
+          # 差が無いと分かったときだけ false（git diff の失敗は「差あり」と同じ扱い）
+          if git diff --quiet "$base" HEAD -- "${paths[@]}"; then changed=false; else changed=true; fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "changed=$changed（比べた元 $base）"
+
   # migration を使い捨ての Postgres に流し、元の版と今の版のサーバーが両方動くかを確かめる（D-263・prd/15 §7.3）。
   # Postgres・Redis の版は本番と同じにする。
+  # 関係する変更が無ければ飛ばす。調べる job が失敗したとき（changed が空）は、飛ばさずに動かす。
+  # ⚠ 必須のチェックにするときも、飛ばした回は成功とみなされる。
   migrations:
+    needs: stats-changes
+    if: ${{ !cancelled() && needs.stats-changes.outputs.changed != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -82,14 +118,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # 比べる元: main への push なら 1 つ前、ほかは main との分かれ目
+      # 調べる job が失敗して元が分からないときは、空の引数で失敗する（確かめずに通さない）
       - name: Check migrations against a throwaway Postgres
         env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          if [ "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" ]; then
-            base=$(git rev-parse HEAD^1)
-          else
-            base=$(git merge-base HEAD "origin/$DEFAULT_BRANCH")
-          fi
-          bash packages/stats/scripts/check-migrations.sh "$base"
+          BASE: ${{ needs.stats-changes.outputs.base }}
+        run: bash packages/stats/scripts/check-migrations.sh "$BASE"
