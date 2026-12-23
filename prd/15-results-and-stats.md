@@ -348,6 +348,9 @@
   - 流し済みの migration を書き換えた・`schema.ts` を変えて migration を作り忘れた
   - 行のある表に流せない（値の無い必須の列など）・`results` の行が減った・流した後も残りがある
   - 流した後の表で、**main のサーバー（切り戻したとき）か、その枝のサーバーが動かない**。列を消す変更は、使うのをやめる PR と消す PR に分ける
+  - 動くのは、`packages/stats`・依存（`package.json`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`・`tsconfig.json`）・`test.yml` を変えたときだけ。要るかは、先に走る job `stats-changes` が決める。
+    game・catalog・estimator だけの変更では表が変わらないので飛ばす（計算は `test` の job が確かめる）。
+    ⚠ この 3 つもサーバーの bundle に入るが、これらだけの変更では、**本番と同じ bundle が起動して保存できるかを、マージの前に CI で確かめない**（bundle の build と構文は、main に入った後のイメージの build（`stats-image.yml`）で初めて確かめる。そこで失敗すればイメージは作られず、本番には出ない）。2026-12-23 にユーザーが受け入れた。
 - CI で分からないこと: 本番のデータだけにある値での失敗・行が多いときにかかる時間。
 
 ## 8. 未決（各段に入る前に詰める）
