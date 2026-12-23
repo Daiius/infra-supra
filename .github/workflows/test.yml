@@ -73,7 +73,7 @@ jobs:
           fi
           # 集計のサーバーと表・その依存（lockfile など）・この workflow 自身。
           # game・catalog・estimator は入れない（表の形を変えない。計算は test の job が確かめる）。
-          # ⚠ その代わり、これらだけの変更では、本番と同じ bundle の起動と保存を CI で確かめない（prd/15 §7.3）
+          # ⚠ その代わり、これらだけの変更では、本番と同じ bundle の build・起動・保存を、マージの前に確かめない（prd/15 §7.3）
           paths=(packages/stats package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json .github/workflows/test.yml)
           # 差が無いと分かったときだけ false（git diff の失敗は「差あり」と同じ扱い）
           if git diff --quiet "$base" HEAD -- "${paths[@]}"; then changed=false; else changed=true; fi
