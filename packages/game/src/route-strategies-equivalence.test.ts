@@ -11,6 +11,8 @@
 // 2 つの記録を記録し直した（受託は不変）。プリセットと書き換えの同等は、同じテンプレートから作る限り変わらない。
 // D-58 の補足（2026-11-04）で画像の形式を部品が選ぶ構成に固定した（Cloudflare の構成の Images は選んだ JPEG・cf-images は AVIF・
 // Netlify Image CDN は WebP）ので、その部品を含む組の記録を記録し直した。
+// D-269 で Workers Paid のログの meter を件数から取り込みの GB・保存の GB 月に替えたので、Workers Paid の部品を選べる組の 2 つ目の記録を
+// 記録し直した（ログの行を除いた費用の合計・使用量・前提の当たりが、替える前の main と全部の組で同じことを確かめた）。
 import {
   composeStack,
   loadPriceBooks,

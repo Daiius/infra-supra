@@ -180,11 +180,12 @@ describe('Google Cloud の構成', () => {
     //        $0.1〜0.5 下がり、SPA は 1 枚ずつのサムネイルの分 $0.4 上がる。達成は不変）
     // D-211: 転送の大きさを圧縮後にした。Cloud Run・Firebase Hosting の転送が減り $1.4〜7.3 下がる（達成は不変）
     // D-212: App Router の文書の倍率で Next.js の行が $0.7〜1.8 上がる（SPA は変わらない。達成は不変）
+    // D-269: R2 の保存の値上げ（2027-01-01）で、R2 を使う行の一部が $0.1 上がる（達成は不変）
     expect(table).toEqual({
       articleNext: { won: 0, monthly: 58.5 },
       articleNextMin1: { won: 0, monthly: 67.9 },
       articleNextSql: { won: 0, monthly: 65.9 },
-      articleNextCfResize: { won: 20, monthly: 22 },
+      articleNextCfResize: { won: 20, monthly: 22.1 },
       articleSpa: { won: 0, monthly: 56.4 },
       articleSpaCfResize: { won: 20, monthly: 10.5 },
       contractNext: { won: 20, monthly: 12.7 },
@@ -204,7 +205,7 @@ describe('Google Cloud の構成', () => {
     });
     expect(run(contract, CF_PAID, 'nextjs')).toEqual({
       won: 20,
-      monthly: 14.4,
+      monthly: 14.5,
     });
   });
 

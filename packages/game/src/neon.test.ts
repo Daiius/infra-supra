@@ -260,7 +260,7 @@ describe('基準プレイ（何もしない・シード 1〜20。prd/11 §15.3�
       contractPersonalNext: '18/20 $31.1',
       contractPersonalSpa: '20/20 $28.8',
       articleVercelNext: '0/20 $83.0',
-      articleNetlifyNextCf: '19/20 $50.1',
+      articleNetlifyNextCf: '19/20 $50.2',
     });
   });
 });

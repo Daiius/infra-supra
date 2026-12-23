@@ -206,7 +206,7 @@ const HYPERDRIVE_FACTS = [
   {
     id: 'idle-connections',
     premise:
-      'Hyperdrive は使っていない接続を最大 10 分保ち、接続先への接続は 1 設定あたり約 20（Free）・約 100（Paid）です。' +
+      'Hyperdrive は使っていない接続を最大 10 分保ち、接続先への接続は 1 設定あたり約 20（Free）・最大 1,500（Paid。設定で決める）です。' +
       '問い合わせが途切れると止まる DB（Neon・Aurora の 0 ACU）は、Hyperdrive が接続を保つ間は止まらない可能性があります（未確認。止まる時間の計算には入れていない）',
     sourceIds: ['hyperdriveLimitsDb'],
   },
@@ -287,7 +287,7 @@ export const cloudflare: PriceBookInput = {
     // Workers Logs（2026-11-02 取得。D-92）
     workersLogs: {
       url: 'https://developers.cloudflare.com/workers/observability/logs/workers-logs/',
-      retrievedAt: '2026-11-02',
+      retrievedAt: '2026-12-23',
     },
     // Email Service の送信（Email Sending。2026-11-02 取得。D-95）。料金ページの最終更新 2026-06-09・制限 2026-10-30
     emailPricing: {
@@ -305,7 +305,7 @@ export const cloudflare: PriceBookInput = {
     // Cloudflare Observability の 2026-12-01 からの料金（2026-11-02 取得。D-94）
     observabilityPricing: {
       url: 'https://developers.cloudflare.com/observability/pricing/',
-      retrievedAt: '2026-11-02',
+      retrievedAt: '2026-12-23',
     },
     observabilityBlog: {
       url: 'https://blog.cloudflare.com/one-observability-platform/',
@@ -341,11 +341,15 @@ export const cloudflare: PriceBookInput = {
       url: 'https://developers.cloudflare.com/d1/reference/time-travel/',
       retrievedAt: '2026-11-02',
     },
-    members: src(
-      'https://developers.cloudflare.com/fundamentals/setup/manage-members/',
-    ),
+    members: {
+      url: 'https://developers.cloudflare.com/fundamentals/manage-members/',
+      retrievedAt: '2026-12-23',
+    },
     kvPricing: src('https://developers.cloudflare.com/kv/platform/pricing/'),
-    r2Pricing: src('https://developers.cloudflare.com/r2/pricing/'),
+    r2Pricing: {
+      url: 'https://developers.cloudflare.com/r2/pricing/',
+      retrievedAt: '2026-12-23',
+    },
     imagesPricing: src('https://developers.cloudflare.com/images/pricing/'),
     // Workers Builds（2026-10-28 更新・2026-11-02 取得。D-68）
     workersBuilds: {
@@ -365,13 +369,14 @@ export const cloudflare: PriceBookInput = {
     hyperdrivePricing: src(
       'https://developers.cloudflare.com/hyperdrive/platform/pricing/',
     ),
-    hyperdriveLimits: src(
-      'https://developers.cloudflare.com/hyperdrive/platform/limits/',
-    ),
+    hyperdriveLimits: {
+      url: 'https://developers.cloudflare.com/hyperdrive/platform/limits/',
+      retrievedAt: '2026-12-23',
+    },
     // 他の事業者の Postgres（Neon・AWS の RDS / Aurora）を Hyperdrive の先に置く（2026-11-04 取得。D-114 段 2b）
     hyperdriveLimitsDb: {
       url: 'https://developers.cloudflare.com/hyperdrive/platform/limits/',
-      retrievedAt: '2026-11-04',
+      retrievedAt: '2026-12-23',
     },
     hyperdrivePricingDb: {
       url: 'https://developers.cloudflare.com/hyperdrive/platform/pricing/',
@@ -476,12 +481,12 @@ export const cloudflare: PriceBookInput = {
       retrievedAt: '2026-11-01',
     },
     imagesTransformUrl: {
-      url: 'https://developers.cloudflare.com/images/transform-images/transform-via-url/',
-      retrievedAt: '2026-11-01',
+      url: 'https://developers.cloudflare.com/images/optimization/transformations/url/',
+      retrievedAt: '2026-12-23',
     },
     imagesSources: {
-      url: 'https://developers.cloudflare.com/images/transform-images/sources/',
-      retrievedAt: '2026-11-01',
+      url: 'https://developers.cloudflare.com/images/optimization/transformations/sources/',
+      retrievedAt: '2026-12-23',
     },
     imagesPricingOutside: {
       url: 'https://developers.cloudflare.com/images/pricing/',
@@ -625,16 +630,6 @@ export const cloudflare: PriceBookInput = {
       sourceIds: ['workersPricing'],
     },
     {
-      id: 'paid-workers-logs',
-      quantity: 20_000_000,
-      unit: 'count',
-      period: 'month',
-      scope: 'account',
-      premise:
-        'Workers Paid は Workers Logs のログが月 2,000 万件まで込み（保持は 7 日）',
-      sourceIds: ['workersLogs'],
-    },
-    {
       id: 'paid-email-sending',
       quantity: 3_000,
       unit: 'count',
@@ -644,7 +639,7 @@ export const cloudflare: PriceBookInput = {
         'Workers Paid は Email Service の送信（Email Sending）が月 3,000 通まで込み（アカウントごと・請求の期間ごと。跳ね返ったメールも数える）',
       sourceIds: ['emailPricing'],
     },
-    // Cloudflare Observability（2026-12-01 から。D-94）。Workers Logs・Traces・Containers のログなどとアカウントで共有
+    // Cloudflare Observability（2026-12-01 に施行。D-94・D-269）。Workers Logs・Traces・Containers のログなどとアカウントで共有
     {
       id: 'paid-observability-ingest',
       quantity: 50,
@@ -652,7 +647,7 @@ export const cloudflare: PriceBookInput = {
       period: 'month',
       scope: 'account',
       premise:
-        '2026-12-01 から、Paid は Cloudflare Observability のログ・トレースの取り込みが請求の期間ごとに 50 GB まで込み（圧縮前の量。Workers Logs・Traces・Containers のログなどで共有）',
+        'Workers Paid は Cloudflare Observability のログ・トレースの取り込みが請求の期間ごとに 50 GB まで込み（圧縮前の量。Workers Logs・Traces・Containers のログなどで共有）',
       sourceIds: ['observabilityPricing'],
     },
     {
@@ -662,7 +657,7 @@ export const cloudflare: PriceBookInput = {
       period: 'month',
       scope: 'account',
       premise:
-        '2026-12-01 から、Paid は Cloudflare Observability の保存が請求の期間ごとに 10 GB 月まで込み（GB 月 = 各日に問い合わせられる量の最大の和 / 30）',
+        'Workers Paid は Cloudflare Observability の保存が請求の期間ごとに 10 GB 月まで込み（GB 月 = 各日に問い合わせられる量の最大の和 / 30）',
       sourceIds: ['observabilityPricing'],
     },
     {
@@ -722,7 +717,8 @@ export const cloudflare: PriceBookInput = {
       unit: 'gb-month',
       period: 'month',
       scope: 'account',
-      premise: 'R2 は保存量 10 GB まで込み、以降 $0.015/GB 月',
+      premise:
+        'R2 は保存量 10 GB まで込み、以降 $0.015/GB 月（2027-01-01 からの新しい契約は $0.0185。前からの契約は 2027-03-15 から）',
       sourceIds: ['r2Pricing'],
     },
     {
@@ -849,7 +845,7 @@ export const cloudflare: PriceBookInput = {
         sourceIds: ['members', 'workersPricing'],
       },
       notes: [
-        'Workers Logs は Free で 1 日 20 万件までです（保持 3 日）。課金は無く、ログの費用は数えません（D-92）',
+        'Workers Logs は Free で 1 日 0.5 GB までです（保持 7 日。Cloudflare Observability のほかのログ・トレースと共有）。課金は無く、ログの費用は数えません（D-92）',
         'D1 の Time Travel（任意の時点への復元）は常に有効で、Free は直近 7 日です。履歴と復元に追加の費用はかかりません（D-93）',
         'Email Service の送信（Email Sending）は Free では使えません（アカウントで確かめた宛先にだけ送れる）。Free の構成のメールは Resend Free で数えます（D-95）',
       ],
@@ -1034,39 +1030,15 @@ export const cloudflare: PriceBookInput = {
           pricing: { model: 'flat', per: 1_000_000, unitPrice: 0.02 },
           sourceIds: ['workersPricing'],
         },
-        {
-          id: 'workers-logs',
-          label: 'ログ（Workers Logs: log events）',
-          resource: 'log-events',
-          unit: 'count',
-          allowancePool: 'paid-workers-logs',
-          premise:
-            '新しく作る Worker は Workers Logs（observability）が既定で有効で、呼び出しのログ 1 件と console.log の 1 行ずつを 1 件と数えます。Paid は月 2,000 万件を超えた分が 100 万件 $0.60 です。2026-12-01 から Cloudflare Observability の料金（取り込みの GB と保存の GB 月）に移り、件数では課金しません（scheduledChanges）',
-          interpretation: {
-            adopted:
-              '既定のまま全件を残します（head_sampling_rate 1）。2026-12-01 以降は件数の課金をやめ、取り込み・保存のメーターで数えます（ゲームは改定のイベントが起きた月から。見積モードは今の版）',
-            rejected: [
-              {
-                reading:
-                  '標本化（head_sampling_rate）・呼び出しのログを切る設定を部品にする',
-                reason:
-                  '既定の振る舞いの費用を見せるのが目的です。基準プレイの規模では込みの 2,000 万件に収まる月が多いです',
-              },
-            ],
-          },
-          pricing: { model: 'flat', per: 1_000_000, unitPrice: 0.6 },
-          sourceIds: ['workersLogs'],
-        },
-        // Cloudflare Observability（D-94）。2026-12-01 より前は課金しない（件数の workers-logs で数える）。
-        // 施行の後の料金は scheduledChanges の revisedMeters が差し替える
+        // ログ（Cloudflare Observability。2026-12-01 に、件数の課金の Workers Logs から移った。D-94・D-269）
         {
           id: 'observability-ingest',
-          label: 'ログの取り込み（Cloudflare Observability: 2026-12-01 から）',
+          label: 'ログの取り込み（Cloudflare Observability）',
           resource: 'log-gb',
           unit: 'gb',
           allowancePool: 'paid-observability-ingest',
           premise:
-            '2026-12-01 から Workers Logs は Cloudflare Observability の料金になり、取り込み（圧縮前・本文と既定の属性を含む）が 50 GB を超えた分は 1 GB $0.25 です。それより前は課金しません',
+            '新しく作る Worker は Workers Logs（observability）が既定で有効で、呼び出しのログと console.log を残します。取り込み（圧縮前・本文と既定の属性を含む）が 50 GB を超えた分は 1 GB $0.25 です',
           interpretation: {
             adopted:
               '表の「Paid」を Workers Paid と読みます。1 件の大きさは公式に記載が無いので、1 回の実行のログ（呼び出しのログ + console.log 1 行）を 1.5 kB と仮定します（ゲーム上の仮定）',
@@ -1078,18 +1050,18 @@ export const cloudflare: PriceBookInput = {
               },
             ],
           },
-          pricing: { model: 'flat', per: 1, unitPrice: 0 },
+          pricing: { model: 'flat', per: 1, unitPrice: 0.25 },
           sourceIds: ['observabilityPricing', 'observabilityBlog'],
         },
         {
           id: 'observability-storage',
-          label: 'ログの保存（Cloudflare Observability: 2026-12-01 から）',
+          label: 'ログの保存（Cloudflare Observability）',
           resource: 'log-gb-month',
           unit: 'gb-month',
           allowancePool: 'paid-observability-storage',
           premise:
-            '2026-12-01 から、保存が 10 GB 月を超えた分は 1 GB 月 $0.10 です。既定の保持は 7 日です（問い合わせられなくなった分は数えない）。それより前は課金しません',
-          pricing: { model: 'flat', per: 1, unitPrice: 0 },
+            '保存が 10 GB 月を超えた分は 1 GB 月 $0.10 です。既定の保持は 7 日です（問い合わせられなくなった分は数えない）',
+          pricing: { model: 'flat', per: 1, unitPrice: 0.1 },
           sourceIds: ['observabilityPricing'],
         },
         {
@@ -1494,35 +1466,26 @@ export const cloudflare: PriceBookInput = {
         },
       ],
       notes: [
-        '接続先の DB への接続は 1 設定あたり約 100 です（Free は約 20）。クエリは 60 秒までです（hyperdriveLimits）',
+        '接続先の DB への接続は 1 設定あたり最大 1,500 まで設定できます（Free は約 20。接続先の DB の上限より低くする）。クエリは 60 秒までです（hyperdriveLimits）',
       ],
     },
   ],
   scheduledChanges: [
     {
-      effectiveFrom: '2026-12-01',
+      // 新しい契約は 2027-01-01 から、それより前からの契約は 2027-03-15 から $0.0185 / GB 月（D-269・prd/11 §31）。
+      // ⚠ 2027-01-01 を過ぎたら、上の r2-standard の storage を $0.0185 にしてここから外す（その日より後に始めたゲームと見積は、基本の料金で数えるため）
+      effectiveFrom: '2027-01-01',
       description:
-        'Workers Logs が Cloudflare Observability の料金体系へ移行（件数でなく、取り込み 50 GB・保存 10 GB 月を超えた分を GB で課金）',
+        'R2 Standard の保存が 1 GB 月 $0.015 から $0.0185 に上がる（新しい契約は 2027-01-01 から、それより前からの契約は 2027-03-15 から。操作の料金と転送の無料は変わらない）',
       kind: 'pricing',
-      // 件数の課金をやめ、取り込み $0.25 / GB・保存 $0.10 / GB 月にする（D-94）
       revisedMeters: [
         {
-          planId: 'workers-paid',
-          meterId: 'workers-logs',
-          pricing: { model: 'flat', per: 1_000_000, unitPrice: 0 },
-        },
-        {
-          planId: 'workers-paid',
-          meterId: 'observability-ingest',
-          pricing: { model: 'flat', per: 1, unitPrice: 0.25 },
-        },
-        {
-          planId: 'workers-paid',
-          meterId: 'observability-storage',
-          pricing: { model: 'flat', per: 1, unitPrice: 0.1 },
+          planId: 'r2-standard',
+          meterId: 'storage',
+          pricing: { model: 'flat', per: 1, unitPrice: 0.0185 },
         },
       ],
-      sourceIds: ['workersLogs', 'observabilityPricing', 'observabilityBlog'],
+      sourceIds: ['r2Pricing'],
     },
   ],
   notes: [

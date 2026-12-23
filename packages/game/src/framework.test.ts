@@ -211,21 +211,21 @@ describe('SPA の基準プレイ（prd/10 B-4。目標の値は Next.js のま�
     );
     expect(r).toEqual({
       // D-107: SPA はもともと個人向けも枠 + API なので、何もしないと同じ
-      'cf-paid': ['1835.45', 'completed', 12],
-      'cf-paid-accept': ['1902.30', 'completed', 12],
+      'cf-paid': ['1834.71', 'completed', 12],
+      'cf-paid-accept': ['1901.34', 'completed', 12],
       'vps-images': ['1644.92', 'completed', 12],
       'vercel-pro': ['1161.22', 'completed', 12],
-      'vercel-to-cf': ['1428.31', 'completed', 12],
+      'vercel-to-cf': ['1427.61', 'completed', 12],
       'cf-free': ['139.10', 'outages', 3],
-      'cf-paid-kvdb': ['1666.62', 'completed', 12],
-      'cf-paid-chat': ['1862.14', 'completed', 12],
+      'cf-paid-kvdb': ['1665.90', 'completed', 12],
+      'cf-paid-chat': ['1861.40', 'completed', 12],
       'vps-sla': ['1595.98', 'completed', 12],
       'vps-cdn': ['1577.77', 'completed', 12],
-      'vercel-cf-images': ['1159.11', 'completed', 12],
+      'vercel-cf-images': ['1158.74', 'completed', 12],
       'aws-amplify-cdn': ['1814.55', 'completed', 12],
       'aws-opennext-images': ['1710.44', 'completed', 12],
       'cf-free-personal-api': ['139.10', 'outages', 3],
-      'cf-paid-personal-api': ['1835.45', 'completed', 12],
+      'cf-paid-personal-api': ['1834.71', 'completed', 12],
     });
   });
 });

@@ -77,8 +77,11 @@ export const neon: PriceBookInput = {
   taxIncluded: false,
   retrievedAt: R,
   sources: {
-    pricing: src('https://neon.com/pricing'),
-    plans: src('https://neon.com/docs/introduction/plans'),
+    pricing: { url: 'https://neon.com/pricing', retrievedAt: '2026-12-23' },
+    plans: {
+      url: 'https://neon.com/docs/introduction/plans',
+      retrievedAt: '2026-12-23',
+    },
     regions: src('https://neon.com/docs/introduction/regions'),
     scaleToZero: src('https://neon.com/docs/introduction/scale-to-zero'),
     lifecycle: src('https://neon.com/docs/introduction/compute-lifecycle'),
@@ -86,7 +89,10 @@ export const neon: PriceBookInput = {
     driver: src('https://neon.com/docs/serverless/serverless-driver'),
     pooling: src('https://neon.com/docs/connect/connection-pooling'),
     // 履歴の窓（instant restore。D-93）
-    restoreWindow: src('https://neon.com/docs/introduction/restore-window'),
+    restoreWindow: {
+      url: 'https://neon.com/docs/postgres/backup-restore/history-window',
+      retrievedAt: '2026-12-23',
+    },
   },
   allowancePools: [
     {
@@ -116,7 +122,7 @@ export const neon: PriceBookInput = {
       period: 'month',
       scope: 'node',
       premise:
-        'Neon Launch の公開の転送は 1 プロジェクト月 500 GB まで込み、以降 $0.10/GB（アプリへの DB の応答を数える想定）',
+        'Neon Launch の公開の転送は 1 プロジェクト月 500 GB まで込み、以降 $0.09/GB（2026-12-01 に $0.10 から値下げ。アプリへの DB の応答を数える想定）',
       sourceIds: ['pricing', 'plans'],
     },
   ],
@@ -183,7 +189,7 @@ export const neon: PriceBookInput = {
       facts: FACTS,
       notes: [
         '月の最低額は無く、使った分だけの請求（$0.50 未満の請求は取り立てない）',
-        '支出の上限は無く、設定した額の 80%・100% でメールが届くだけです',
+        '組織ごとに月の支出の上限を決められます。80%・100% でメールが届き、上限に達したらサービスを止める設定も選べます（ここでは止めない前提で数えます）',
       ],
       meters: [
         {
@@ -220,7 +226,7 @@ export const neon: PriceBookInput = {
           resource: 'egress-gb',
           unit: 'gb',
           allowancePool: 'paid-transfer',
-          pricing: { model: 'flat', per: 1, unitPrice: 0.1 },
+          pricing: { model: 'flat', per: 1, unitPrice: 0.09 },
           sourceIds: ['pricing', 'plans'],
         },
       ],

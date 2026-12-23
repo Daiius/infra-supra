@@ -109,17 +109,22 @@ export const gcp: PriceBookInput = {
   retrievedAt: R,
   sources: {
     runPricing: src('https://cloud.google.com/run/pricing'),
-    runMinInstances: src(
-      'https://cloud.google.com/run/docs/configuring/min-instances',
-    ),
-    runConcurrency: src('https://cloud.google.com/run/docs/about-concurrency'),
-    runAutoscaling: src(
-      'https://cloud.google.com/run/docs/about-instance-autoscaling',
-    ),
+    runMinInstances: {
+      url: 'https://docs.cloud.google.com/run/docs/configuring/min-instances',
+      retrievedAt: '2026-12-23',
+    },
+    runConcurrency: {
+      url: 'https://docs.cloud.google.com/run/docs/about-concurrency',
+      retrievedAt: '2026-12-23',
+    },
+    runAutoscaling: {
+      url: 'https://docs.cloud.google.com/run/docs/about-instance-autoscaling',
+      retrievedAt: '2026-12-23',
+    },
     // リクエストの timeout（既定 5 分・最大 60 分）と、Cloud Tasks などから呼ぶときはその側の期限が効くこと（2026-11-18 更新・2026-11-23 取得。D-234）
     runRequestTimeout: {
-      url: 'https://cloud.google.com/run/docs/configuring/request-timeout',
-      retrievedAt: '2026-11-23',
+      url: 'https://docs.cloud.google.com/run/docs/configuring/request-timeout',
+      retrievedAt: '2026-12-23',
     },
     // WebSocket はリクエストとして timeout（既定 5 分・最大 60 分）に従い、開いている間はインスタンスが動いていて課金される・
     // 1 コンテナ 1,000 接続まで・アフィニティは best effort で状態は外部に（2026-11-23 取得。D-240）
@@ -157,19 +162,31 @@ export const gcp: PriceBookInput = {
       retrievedAt: '2026-11-25',
     },
     // Cloud Logging（2026-11-02 取得。D-92）
-    loggingPricing: src('https://cloud.google.com/stackdriver/pricing'),
-    runLogging: src('https://cloud.google.com/run/docs/logging'),
+    loggingPricing: {
+      url: 'https://cloud.google.com/products/observability/pricing',
+      retrievedAt: '2026-12-23',
+    },
+    runLogging: {
+      url: 'https://docs.cloud.google.com/run/docs/logging',
+      retrievedAt: '2026-12-23',
+    },
     // DB のバックアップ・PITR（2026-11-02 取得。D-93）
-    sqlBackups: src(
-      'https://cloud.google.com/sql/docs/postgres/backup-recovery/backups',
-    ),
-    sqlBackingUp: src(
-      'https://cloud.google.com/sql/docs/postgres/backup-recovery/backing-up',
-    ),
-    sqlPitr: src(
-      'https://cloud.google.com/sql/docs/postgres/backup-recovery/configure-pitr',
-    ),
-    firestorePitr: src('https://cloud.google.com/firestore/docs/pitr'),
+    sqlBackups: {
+      url: 'https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/backups',
+      retrievedAt: '2026-12-23',
+    },
+    sqlBackingUp: {
+      url: 'https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/manage-standard-backups',
+      retrievedAt: '2026-12-23',
+    },
+    sqlPitr: {
+      url: 'https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/configure-pitr',
+      retrievedAt: '2026-12-23',
+    },
+    firestorePitr: {
+      url: 'https://docs.cloud.google.com/firestore/native/docs/pitr',
+      retrievedAt: '2026-12-23',
+    },
     // Cloud DNS（2026-11-02 取得。D-96）
     dnsPricing: src('https://cloud.google.com/dns/pricing'),
     hostingDomain: src(

@@ -279,3 +279,4 @@
 | D-266 | 利用状況（5 種類）を画面から送る（設定がオフ・開発サーバーでは送らない。エラーは種類と場所だけ）（2026-12-12・ユーザーの決定。prd/15 §5.7） | [200-299](./decisions-200-299.md) |
 | D-267 | AWS の料金の再確認（2026-12-19）。数値に差は無く、説明の文と出典だけを直す（DSQL の PL/pgSQL・トリガー、Gen 3 の最小 0.5 BCU、Aurora の保持の既定、CloudFront の定額 Free のログ）。Aurora の既定の保持は 1 日とみなすまま（issue #229。prd/11 §29） | [200-299](./decisions-200-299.md) |
 | D-268 | Vercel の料金の再確認（2026-12-19）。数値に差は無く、読み方の根拠と出典だけを直す（料金ページの Pro の古い込みの量の表記が消えた・Hobby の ISR の出典・Observability Plus の event の数え方・転送された URL）。Observability Plus は数えないまま（issue #231。prd/11 §30） | [200-299](./decisions-200-299.md) |
+| D-269 | 残りの provider（Cloudflare・Supabase・Neon・Google Cloud・Netlify・さくら・Resend・Bunny・.com）の料金の再確認（2026-12-23・ユーザーの依頼）。Neon の転送を $0.09 / GB に、Workers Logs を Cloudflare Observability の料金に替え、R2 の保存の値上げ（2027-01-01・$0.0185 / GB 月）を予告として持つ（prd/11 §31） | [200-299](./decisions-200-299.md) |
