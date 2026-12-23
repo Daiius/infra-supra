@@ -38,7 +38,12 @@ export const JAPAN_TAX: readonly JapanTaxTreatment[] = [
     status: 'added',
     premise:
       'Cloudflare は 2023-10-01 から日本で消費税の登録があり、従量課金（Pay-as-you-go）の利用者から 2024-04-01 に消費税の徴収を始めました（請求先の住所で判定）',
-    sources: [src('https://developers.cloudflare.com/billing/sales-tax/')],
+    sources: [
+      {
+        url: 'https://developers.cloudflare.com/billing/understand/sales-tax/',
+        retrievedAt: '2026-12-23',
+      },
+    ],
   },
   {
     provider: 'aws',
@@ -87,12 +92,14 @@ export const JAPAN_TAX: readonly JapanTaxTreatment[] = [
       'Netlify の契約（Self-Serve Subscription Agreement 2025-10 §5.4）は料金に税を含まず、利用者が払い Netlify が請求できると書いていますが、請求の文書に国ごとの記載はありません。国税庁の適格請求書発行事業者の公表情報（2026-10-30 まで）にも Netlify の登録は見当たりません（消費税の扱いは未確認。税抜のまま）',
     sources: [
       src('https://www.netlify.com/legal/self-serve-subscription-agreement/'),
-      src(
-        'https://docs.netlify.com/manage/accounts-and-billing/billing/overview/',
-      ),
-      src(
-        'https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/billing-faq-for-credit-based-plans/',
-      ),
+      {
+        url: 'https://docs.netlify.com/manage/billing/overview/',
+        retrievedAt: '2026-12-23',
+      },
+      {
+        url: 'https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/billing-faq-for-credit-based-plans/',
+        retrievedAt: '2026-12-23',
+      },
       // 国税庁の公表情報（法人・国外を含む分割 5 の 2026-09-30 時点の全件と 2026-10 の差分）に、この事業者の名は無かった
       src('https://www.invoice-kohyo.nta.go.jp/download/zenken'),
     ],

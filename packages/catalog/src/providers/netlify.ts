@@ -255,7 +255,10 @@ export const netlify: PriceBookInput = {
   taxIncluded: false,
   retrievedAt: R,
   sources: {
-    pricing: src('https://www.netlify.com/pricing/'),
+    pricing: {
+      url: 'https://www.netlify.com/pricing/',
+      retrievedAt: '2026-12-23',
+    },
     // 関数のログ（D-92）
     functionLogs: src('https://docs.netlify.com/build/functions/logs/'),
     // 契約の本体（PDF。2025-10 版。§5.4 税・§6 Free Usage Tier）
@@ -263,15 +266,18 @@ export const netlify: PriceBookInput = {
       'https://www.netlify.com/legal/self-serve-subscription-agreement/',
     ),
     // クレジットの単価・使い切ったとき・自動の補充（2026-08-12 更新）
-    credits: src(
-      'https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/',
-    ),
-    plans: src(
-      'https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/',
-    ),
-    legacy: src(
-      'https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-legacy-plans/legacy-pricing-plans/',
-    ),
+    credits: {
+      url: 'https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/how-credits-work/',
+      retrievedAt: '2026-12-23',
+    },
+    plans: {
+      url: 'https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/credit-based-pricing-plans/',
+      retrievedAt: '2026-12-23',
+    },
+    legacy: {
+      url: 'https://docs.netlify.com/manage/billing/billing-for-legacy-plans/legacy-pricing-plans/',
+      retrievedAt: '2026-12-23',
+    },
     // 関数の GB 時間（2026-09-15 更新）
     functionsBilling: src(
       'https://docs.netlify.com/build/functions/usage-and-billing/',
@@ -289,9 +295,10 @@ export const netlify: PriceBookInput = {
       url: 'https://docs.netlify.com/build/functions/background-functions/',
       retrievedAt: '2026-11-23',
     },
-    functionsOptional: src(
-      'https://docs.netlify.com/build/functions/optional-configuration/',
-    ),
+    functionsOptional: {
+      url: 'https://docs.netlify.com/build/functions/configuration/',
+      retrievedAt: '2026-12-23',
+    },
     edgeLimits: src('https://docs.netlify.com/build/edge-functions/limits/'),
     // 関数の応答のキャッシュ・タグでの無効化（2026-10-10 更新）
     caching: src('https://docs.netlify.com/build/caching/caching-overview/'),
@@ -303,7 +310,10 @@ export const netlify: PriceBookInput = {
     blobsVsVercel: src(
       'https://www.netlify.com/knowledge-base/netlify-blobs-vs-vercel-blob/',
     ),
-    nextjs: src('https://docs.netlify.com/frameworks/next-js/overview/'),
+    nextjs: {
+      url: 'https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/',
+      retrievedAt: '2026-12-23',
+    },
     astro: src(
       'https://docs.netlify.com/build/frameworks/framework-setup-guides/astro/',
     ),
@@ -410,7 +420,7 @@ export const netlify: PriceBookInput = {
         },
       ],
       notes: [
-        '月 5,000〜20,000 クレジットの Pro は余りを 1 か月繰り越せます（その段の価格はプランの文書が料金のページを指し、料金のページにも載っていない。扱わない）',
+        '月 5,000〜20,000 クレジットの Pro もあり、余りを 1 か月繰り越せます（5,000 で月 $33・10,000 で $63・15,000 で $95・20,000 で $126。扱わない）',
         '同時に走るビルドは 3 です（追加は 1 つ $40 / 月。扱わない）',
       ],
       meters: meters(CREDIT_USD.pro),

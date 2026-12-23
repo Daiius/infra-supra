@@ -247,9 +247,9 @@ describe('実際に予告されている改定の出来事（D-21）', () => {
     for (const rv of g.revisions) {
       expect(rv.month).toBeGreaterThanOrEqual(3);
       const ev = month(s, rv.month).events.find((e) => e.id === rv.id);
-      // 知らせは計算を変える改定だけ（D-226）。Workers Logs → Cloudflare Observability は改定後の料金を持つ（D-94）。
+      // 知らせは計算を変える改定だけ（D-226）。R2 の保存の値上げは改定後の料金を持つ（D-269）。
       // 改定後の料金を持たない予告（計算に入らない制限など）は、改定の月は決まっても知らせは出さない
-      if (rv.id !== 'revision:cloudflare:2026-12-01') {
+      if (rv.id !== 'revision:cloudflare:2027-01-01') {
         expect(ev).toBeUndefined();
         continue;
       }
@@ -281,28 +281,36 @@ describe('実際に予告されている改定の出来事（D-21）', () => {
     expect(s.components.api).toBe('cf-workers-server');
     while (s.history.length < 12 && s.phase === 'playing') s = playMonth(s);
     const rv = s.revisions.find(
-      (r) => r.id === 'revision:cloudflare:2026-12-01',
+      (r) => r.id === 'revision:cloudflare:2027-01-01',
     )!;
     expect(month(s, rv.month).events.find((e) => e.id === rv.id)).toBeDefined();
   });
 
-  it('施行日を過ぎた日に始めると出ない。その間の日なら、まだ先の予告だけが出る', () => {
-    expect(newGame(CF_PAID, 42, sc, '2026-12-01').revisions).toEqual([]);
+  it('施行日より前の日に始めると予告が出て、施行日を過ぎた日に始めると出ない', () => {
     expect(
-      newGame(CF_PAID, 42, sc, '2026-11-10').revisions.map((r) => r.id),
-    ).toEqual(['revision:cloudflare:2026-12-01']);
+      newGame(CF_PAID, 42, sc, '2026-12-23').revisions.map((r) => r.id),
+    ).toEqual(['revision:cloudflare:2027-01-01']);
+    expect(newGame(CF_PAID, 42, sc, '2027-01-01').revisions).toEqual([]);
   });
 
-  // Workers Logs の改定（D-94）は改定後の料金を持つが、基準プレイの規模では込みの分（取り込み 50 GB・保存 10 GB 月）に収まる
-  it('改定後の料金が無い予告・込みの分に収まる改定は計算を変えない（施行日の後に始めたゲームと同じ結果）', () => {
+  // R2 の保存の値上げ（D-269）。改定の無いゲーム（施行日の後に始めた）と比べる
+  it('改定は起きた月からだけ費用に効く', () => {
+    let raised = 0;
     for (const b of BASELINES) {
       const before = playStrategy(b, 42, sc, '2026-10-31');
       const after = playStrategy(b, 42, sc, '2027-01-01');
-      expect(before.cash).toBe(after.cash);
-      expect(before.history.map((r) => r.infraCost)).toEqual(
-        after.history.map((r) => r.infraCost),
-      );
+      const from = before.revisions.find(
+        (r) => r.id === 'revision:cloudflare:2027-01-01',
+      )!.month;
+      expect(before.history.length).toBe(after.history.length);
+      before.history.forEach((r, i) => {
+        const base = after.history[i]!.infraCost;
+        if (r.month < from) expect(r.infraCost).toBe(base);
+        else expect(r.infraCost).toBeGreaterThanOrEqual(base);
+        if (r.infraCost > base) raised++;
+      });
     }
+    expect(raised).toBeGreaterThan(0);
   });
 
   it('同じシード・同じ開始日なら同じ結果', () => {

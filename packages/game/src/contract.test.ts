@@ -45,42 +45,42 @@ describe('受託先の業務アプリの運用', () => {
         }),
       );
     expect(r(42)).toEqual({
-      'cf-paid': ['1892.51', 'completed', 12],
+      'cf-paid': ['1890.94', 'completed', 12],
       // D-93: PITR の依頼（D1 の Time Travel で満たす）を受け、乗り換えるまで上乗せ $20 / 月が入る（前は $1,589.92・goal）
       // D-95: メールの送信（CF Paid は Email Service・乗り換えた先は SES）の費用で $1,769.92・won → goal
-      'cf-paid-accept': ['1676.81', 'completed', 12],
+      'cf-paid-accept': ['1673.34', 'completed', 12],
       vps: ['1701.46', 'completed', 12],
       'vps-care': ['1807.61', 'completed', 12],
       'vps-sla': ['1807.61', 'completed', 12],
       'vercel-pro': ['1256.46', 'completed', 12],
-      'vercel-to-cf': ['1670.34', 'completed', 12],
+      'vercel-to-cf': ['1668.85', 'completed', 12],
       'vercel-hobby': ['174.43', 'policy', 2],
       'cf-free': ['230.48', 'outages', 3],
       'aws-amplify': ['1831.66', 'completed', 12],
       'aws-opennext': ['1946.08', 'completed', 12],
     });
     expect(r(11)).toEqual({
-      'cf-paid': ['1959.64', 'completed', 12],
+      'cf-paid': ['1958.35', 'completed', 12],
       'cf-paid-accept': ['1473.72', 'completed', 12],
       vps: ['1564.19', 'outages', 12],
       'vps-care': ['1880.26', 'completed', 12],
       'vps-sla': ['1988.19', 'completed', 12],
       'vercel-pro': ['1335.51', 'completed', 12],
-      'vercel-to-cf': ['1730.52', 'completed', 12],
+      'vercel-to-cf': ['1729.30', 'completed', 12],
       'vercel-hobby': ['174.43', 'policy', 2],
       'cf-free': ['230.48', 'outages', 3],
       'aws-amplify': ['1883.58', 'completed', 12],
       'aws-opennext': ['2014.62', 'completed', 12],
     });
     expect(r(3)).toEqual({
-      'cf-paid': ['1932.41', 'completed', 12],
+      'cf-paid': ['1931.47', 'completed', 12],
       // D-46: 乗り換え先の Vercel で添付が Vercel Blob の課金になる
-      'cf-paid-accept': ['1613.27', 'completed', 12],
+      'cf-paid-accept': ['1612.28', 'completed', 12],
       vps: ['1679.32', 'outages', 12],
       'vps-care': ['1783.73', 'completed', 12],
       'vps-sla': ['1783.73', 'completed', 12],
       'vercel-pro': ['1303.06', 'completed', 12],
-      'vercel-to-cf': ['1707.14', 'completed', 12],
+      'vercel-to-cf': ['1706.27', 'completed', 12],
       'vercel-hobby': ['174.43', 'policy', 2],
       'cf-free': ['230.48', 'outages', 3],
       'aws-amplify': ['1862.28', 'completed', 12],

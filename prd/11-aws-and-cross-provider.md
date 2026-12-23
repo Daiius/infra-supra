@@ -846,7 +846,7 @@ Astro の公式アダプターの 1 つで、Next.js（OpenNext のアダプタ�
 | プラン | Free $0・Launch・Scale。有料のプランは「no minimum monthly fee」の従量制（$0.50 未満の請求は取り立てない）。組織のメンバーは全プランで無制限。稼働率の SLA は Scale だけ | [pricing](https://neon.com/pricing)・[plans](https://neon.com/docs/introduction/plans) |
 | 計算 | CU 時間 = 大きさ × 動いている時間（「0.25 CU for 4 hours = 1 CU-hour」）。Launch $0.106・Scale $0.222 / CU 時間。1 CU ≒ 4 GB の RAM、最小は 0.25 CU。自動の拡大は Free 2 CU・Launch / Scale 16 CU まで | plans・[computes](https://neon.com/docs/manage/computes) |
 | 保存 | Launch・Scale $0.35/GB 月（根のブランチは論理的なデータの大きさ）。instant restore の履歴 $0.20/GB 月（Launch は最長 7 日）。Free は 1 プロジェクト 1 GB・全体 20 GB | pricing・plans |
-| 転送 | 公開の転送は Free 5 GB・Launch / Scale 500 GB / プロジェクト・月まで込み、以降 $0.10/GB。私的な転送（Scale）$0.01/GB | pricing・plans |
+| 転送 | 公開の転送は Free 5 GB・Launch / Scale 500 GB / プロジェクト・月まで込み、以降 $0.09/GB（2026-12-01 に $0.10 から値下げ。D-269）。私的な転送（Scale）$0.01/GB | pricing・plans |
 | Free を超えたとき | CU 時間か転送を使い切ると「compute is suspended until the next billing period」、保存の上限では保存を増やす書き込みが失敗する。データは消えない。Free の 100 CU 時間は「0.25 CU compute … for 400 hours/month」 | plans |
 | 止まる仕組み | 問い合わせが 5 分無いと止まり（scale to zero）、「within a few hundred milliseconds」で再開。Free は外せず、Launch は外せ、Scale は 1 分〜常時を選べる。何もしない接続は止まるのを妨げない（idle-in-transaction は妨げる） | [scale-to-zero](https://neon.com/docs/introduction/scale-to-zero)・[compute-lifecycle](https://neon.com/docs/introduction/compute-lifecycle) |
 | 接続 | serverless driver は「serverless and edge environments」から HTTP か WebSocket で問い合わせ、HTTP を既定に使う。TCP なら serverless の関数は接続のプール（PgBouncer。`max_client_conn=10000`、0.25 CU の `max_connections` は 104） | [serverless-driver](https://neon.com/docs/serverless/serverless-driver)・[connection-pooling](https://neon.com/docs/connect/connection-pooling) |
@@ -1111,6 +1111,8 @@ AWS・Google Cloud では他の費用に比べて 1% 前後だが、**Workers Pa
 - アプリのログの量をシナリオ・フレームワークで変えること（今はどこでもアクセスログ 1 行）。エラーの急増・デバッグのログの出し忘れのような出来事。
 
 ### 18.5 Workers Logs → Cloudflare Observability（2026-12-01 から。2026-11-02 取得・D-94）
+
+> 2026-12-01 に施行された。D-269 で基本の料金に移し、件数のメーター `workers-logs` と予告は外した（§31.3）。下は施行の前の記録。
 
 公式で確かめたこと:
 
@@ -1887,3 +1889,52 @@ AWS の 3 つ目の構成（事業者の id は `aws-lambda-web`。従量・プ�
 
 - Pro の最初の 1 年のドメイン無料（対象の 16 の TLD に `.com` は無い。[文書](https://vercel.com/docs/domains/free-domain-with-pro)）。
 - Vercel Schedules（Cron Jobs の後継。public beta。Pro は実行 100 万回 $5・作成 100 万回 $10 から。[changelog](https://vercel.com/changelog/vercel-schedules-is-now-in-public-beta)）。
+
+## 31. 料金の再確認（残りの provider・2026-12-23・D-269）
+
+> §29（AWS）・§30（Vercel）の続き。対象は Cloudflare・Supabase・Neon・Google Cloud・Netlify・さくらの VPS・Resend・Bunny・ドメインの登録（.com）と、日本の消費税。
+> **計算に効く変更は 3 つ**: Neon の転送の値下げ、Workers Logs の新しい料金の施行、R2 の保存の値上げの予告。ほかの単価・込みの量・制限は公式と一致した。
+
+### 31.1 方法
+
+- 出典の URL を全部取り直して読んだ（SEC の 1 本だけ 403）。Google Cloud の東京の値は、料金ページに埋め込まれた region ごとの表で確かめた。
+- Cloudflare・Neon・Supabase・Netlify・Resend・Cloud Run・Cloud SQL の changelog と、さくらのお知らせの 2026-11 以降の題名を見て、料金・制限に関わるものは本文を読んだ。
+- AWS の What's New と Vercel の changelog の 2026-12-18 以降の題名も見た。料金を変える発表は無い。
+
+### 31.2 差あり（直したもの）
+
+| 項目 | 前 | 今（2026-12-23 取得） | 計算への影響 | 出典 |
+|---|---|---|---|---|
+| Neon の公開の転送（込みの 500 GB を超えた分） | $0.10 / GB | $0.09 / GB（2026-12-01 から） | あり（500 GB を超えたときだけ） | [Neon のプラン](https://neon.com/docs/introduction/plans)・[changelog](https://neon.com/docs/changelog) |
+| Workers Logs（Workers Paid） | 月 2,000 万件まで込み・100 万件 $0.60 | 取り込み 50 GB・保存 10 GB 月まで込み、超えた分は $0.25 / GB・$0.10 / GB 月（2026-12-01 に施行） | あり（31.3） | [Observability の料金](https://developers.cloudflare.com/observability/pricing/) |
+| R2 Standard の保存（予告） | $0.015 / GB 月 | $0.0185 / GB 月。新しい契約は 2027-01-01 から、前からの契約は 2027-03-15 から。操作の料金と転送の無料は同じ | あり（31.4） | [R2 の料金](https://developers.cloudflare.com/r2/pricing/) |
+| Workers Logs（Free） | 1 日 20 万件・保持 3 日 | 1 日 0.5 GB・保持 7 日 | なし | [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) |
+| Hyperdrive の接続先への接続（Paid） | 1 設定あたり約 100 | 1 設定あたり最大 1,500（2026-11-11 から） | なし | [Hyperdrive の制限](https://developers.cloudflare.com/hyperdrive/platform/limits/) |
+| Neon の支出の上限 | 無い（知らせるだけ） | 組織ごとに決められ、達したら止める設定も選べる | なし | [Neon のプラン](https://neon.com/docs/introduction/plans) |
+| Netlify Pro の 5,000〜20,000 クレジットの価格 | 公開されていない | 月 $33・$63・$95・$126 | なし（扱わない） | [Netlify の料金](https://www.netlify.com/pricing/) |
+| 転送された出典の URL | Cloudflare・Google Cloud・Netlify・Neon の前の URL | 転送先の URL（`providers/` と `tax/japan.ts`） | なし | - |
+
+### 31.3 Workers Logs の施行（D-94 の予告を基本の料金へ）
+
+- 予告 `revision:cloudflare:2026-12-01` を外し、Workers Paid のメーター `observability-ingest`・`observability-storage` に単価を入れた。件数のメーター `workers-logs` と込みの分 `paid-workers-logs` は消した。
+- 見積モードは予告を反映しないので、施行の後もここまで古い件数の料金で数えていた。
+- 確かめたこと: 2 シナリオ × フレームワーク × 構成 × 部品の組（`route-strategies-equivalence.test.ts` の 2 つ目の記録）で、費用の合計と、ログの行を除いた使用量・前提の当たりは、前の main と全部同じ。基準プレイの規模では、前も後も込みの分に収まる。
+
+### 31.4 R2 の保存の値上げ（予告として持つ）
+
+- `scheduledChanges` に施行日 2027-01-01 で入れた。ゲームは、それより前に始めたプレイで、3 か月目以降の決まった月から $0.0185 で数える（D-21）。新しい契約の施行日を使うのは、2027-01-01 以降に始めるプレイは新しい契約に当たり、値上げの出来事が起きないため。
+- 基準プレイの 12 か月の所持金は最大 $3.47（約 0.2%）減る。達成数は変わらない。
+- **2027-01-01 を過ぎたら**、`r2-standard` の保存を $0.0185 にして予告を外す。外すまでは、見積と、その日以降に始めたゲームが $0.015 のまま数えてしまう。
+
+### 31.5 確認できなかったもの（値・文は変えていない）
+
+- .com の卸値 $10.97 の一次情報（SEC の原文は 403）。登録業者の記事で同じ値を見て、2027 年の .com の値上げの発表は見つからなかった（2027-03-01 に上がるのは .net）。
+- Supabase・Netlify・Neon・Resend・Bunny が日本の消費税を足すか（今も書かれていない。国税庁の公表情報は引き直していない）。
+- Bunny の changelog（ページが無い）。Bunny の料金ページの値は一致した。
+
+### 31.6 これからの変更・見つけた候補（足していない）
+
+- **Supabase Logs の従量課金**: 取り込み月 20 GB まで込み（Pro）、超えた分は $0.50 / GB。2027 年の初めまで猶予の期間で、始まる日は決まっていない。Pro の注記に書いた。日が決まったら予告として持つ。
+- Netlify Server（常駐のサーバー。1 GB 時間 3 クレジット。2026-12-16 より前のアカウントは 2027-01-07 から課金）。
+- Workers・Durable Objects の支出の上限（2026-11-13 から）。
+- 接続の規則など（`stacks/connections.ts`・`parts.ts`・`frameworks/index.ts`）の出典にも、転送される URL が残っている。今も転送先が開けるので変えていない。

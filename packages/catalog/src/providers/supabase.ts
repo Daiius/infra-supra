@@ -44,6 +44,11 @@ export const supabase: PriceBookInput = {
   retrievedAt: R,
   sources: {
     pricing: src('https://supabase.com/pricing'),
+    // Logs の取り込みの従量課金の予告（2027 年の初めまで猶予。開始日は未定。D-269）
+    logsIngest: {
+      url: 'https://supabase.com/docs/guides/platform/manage-your-usage/logs-ingest',
+      retrievedAt: '2026-12-23',
+    },
     // Auth の組み込みのメール（2026-11-02 取得。D-95）
     authSmtp: {
       url: 'https://supabase.com/docs/guides/auth/auth-smtp',
@@ -170,7 +175,7 @@ export const supabase: PriceBookInput = {
         per: 'month',
         scope: 'account',
       },
-      sourceIds: ['pricing', 'compute', 'authSmtp'],
+      sourceIds: ['pricing', 'compute', 'authSmtp', 'logsIngest'],
       uptimeSla: {
         status: 'none',
         premise:
@@ -196,6 +201,7 @@ export const supabase: PriceBookInput = {
       notes: [
         'Pro は支出上限が既定で有効です。ただし Compute は上限の対象外です',
         'Compute は 1 時間単位で切り上げ',
+        'ログ（Supabase Logs）の取り込みは月 20 GB まで込みで、超えた分は 1 GB $0.50 になります。2027 年の初めまでは猶予の期間で課金されず、課金の始まる日が決まっていないので数えません',
         '日次のバックアップは 7 日分を残します（Pro に込み）。任意の時点への復元（PITR）はアドオンです（D-93）',
         'Auth の組み込みのメールはプロジェクトのチームのメンバーにしか送れず（他の宛先は「Email address not authorized」）、1 時間 2 通までです。公式は本番では自前の SMTP を設定するよう求めています。構成のメールは外の送信のサービス（Resend など）で数えます（D-95）',
       ],
