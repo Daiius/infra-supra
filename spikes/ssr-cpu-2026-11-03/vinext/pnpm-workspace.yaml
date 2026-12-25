@@ -20,3 +20,6 @@ minimumReleaseAgeExclude:
 # satori / @vercel/og が fflate >= 0.7.5 を使うようになったら外す。
 overrides:
   fflate: 0.7.5
+  # GHSA-p4f5-76q4-ffq7（vite を 8.3.7 へ上げる。Dependabot #16・#17）のため。vite 8.3.7 は rolldown ~1.2.18 を求め、そのままだと 1.2.19 に解決され、
+  # 1.2.19 から入った wasm の binding が @emnapi のプレリリース（2.0.0-beta.2）を連れてくる。1.2.18 に留める。vite を次に上げるときに外す。
+  'vite>rolldown': 1.2.18
